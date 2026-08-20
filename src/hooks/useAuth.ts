@@ -48,7 +48,6 @@ export function useAuth() {
   }
 
   const signUp = async (email: string, password: string, displayName: string, token: string) => {
-    // Verify token first
     const { data: tokenData, error: tokenError } = await supabase
       .from('invite_tokens')
       .select('*')
@@ -65,7 +64,6 @@ export function useAuth() {
       password,
       options: {
         data: { display_name: displayName },
-        emailRedirectTo: `${window.location.origin}/gym-reservation-system/`,
       },
     })
     return { error }

@@ -54,7 +54,7 @@ export function RegisterPage({ onSignUp }: Props) {
       <div className="min-h-screen flex items-center justify-center bg-theme-bg px-4">
         <div className="bg-theme-surface p-8 rounded-lg shadow-sm border border-theme-border w-full max-w-sm text-center">
           <h1 className="text-xl font-bold mb-4 text-theme-text">Registrace úspěšná!</h1>
-          <p className="text-theme-secondary mb-4">Zkontrolujte svůj email pro potvrzení účtu.</p>
+          <p className="text-theme-secondary mb-4">Účet byl vytvořen. Můžeš se přihlásit.</p>
           <button onClick={() => navigate('/')} className="text-blue-500 hover:underline">
             Přihlásit se
           </button>

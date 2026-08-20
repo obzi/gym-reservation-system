@@ -1,20 +1,22 @@
 name: Supabase Keep-Alive
 
+# Brání Supabase free tieru v pozastavení projektu kvůli neaktivitě
+# (pauza po ~7 dnech bez requestů). Poslední krok resetuje přes GitHub API
+# 60denní počítadlo neaktivity, po kterém by GitHub tento scheduled workflow
+# vypnul. Bez commitů, bez third-party akcí.
+
 on:
   schedule:
     - cron: '0 8 */3 * *'
   workflow_dispatch:
 
 permissions:
-  contents: write
+  actions: write
 
 jobs:
   keep-alive:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
       - name: Query Supabase database
         run: |
           response=$(curl -s -w "\n%{http_code}" \
@@ -49,11 +51,10 @@ jobs:
             exit 1
           fi
 
-      - name: Keep GitHub Actions alive (repo activity)
+      - name: Reset 60denního počítadla neaktivity workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          echo "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > .keepalive
-          git add .keepalive
-          git commit -m "chore: keep-alive [skip ci]" || echo "Nothing to commit"
-          git push
+          gh api --method PUT \
+            "repos/${{ github.repository }}/actions/workflows/supabase-keep-alive.yml/enable"
+          echo "Počítadlo resetováno"

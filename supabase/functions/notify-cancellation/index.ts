@@ -1,6 +1,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
+import nodemailer from "npm:nodemailer@6"
 
-const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
+const GMAIL_USER = Deno.env.get('GMAIL_USER')
+const GMAIL_APP_PASSWORD = Deno.env.get('GMAIL_APP_PASSWORD')
 
 interface CancellationPayload {
   email: string
@@ -21,40 +23,43 @@ Deno.serve(async (req) => {
 
     const formattedDate = date.split('-').reverse().join('.')
 
-    if (!RESEND_API_KEY) {
-      console.error('RESEND_API_KEY is not set')
+    if (!GMAIL_USER || !GMAIL_APP_PASSWORD) {
+      console.error('Gmail credentials not configured')
       return new Response(JSON.stringify({ error: 'Email service not configured' }), {
         status: 500,
         headers: { 'Content-Type': 'application/json' },
       })
     }
 
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${RESEND_API_KEY}`,
-      },
-      body: JSON.stringify({
-        from: 'Posilovna <onboarding@resend.dev>',
-        to: [email],
-        subject: 'Vaše rezervace byla zrušena',
-        html: `
-          <h2>Dobrý den, ${display_name}</h2>
+    const transporter = nodemailer.createTransport({
+      host: 'smtp.gmail.com',
+      port: 465,
+      secure: true,
+      auth: { user: GMAIL_USER, pass: GMAIL_APP_PASSWORD },
+    })
+
+    await transporter.sendMail({
+      from: `"Posilovna Dub" <${GMAIL_USER}>`,
+      to: email,
+      subject: 'Vaše rezervace byla zrušena',
+      html: `
+        <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;">
+          <h2 style="color:#1e293b;">🏋️ Posilovna Dub</h2>
+          <p>Dobrý den, ${display_name},</p>
           <p>Vaše rezervace byla zrušena správcem.</p>
           <p><strong>Datum:</strong> ${formattedDate}</p>
           <p><strong>Čas:</strong> ${start_time} – ${end_time}</p>
-          <p>Pokud máte dotazy, kontaktujte správce.</p>
-        `,
-      }),
+          <p style="color:#64748b;font-size:13px;">Pokud máte dotazy, kontaktujte správce posilovny.</p>
+        </div>
+      `,
     })
 
-    const data = await res.json()
-    return new Response(JSON.stringify(data), {
-      status: res.ok ? 200 : 500,
+    return new Response(JSON.stringify({ ok: true }), {
+      status: 200,
       headers: { 'Content-Type': 'application/json' },
     })
   } catch (error) {
+    console.error('Email error:', error)
     return new Response(JSON.stringify({ error: String(error) }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' },

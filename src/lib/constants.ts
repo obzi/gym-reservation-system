@@ -1,5 +1,6 @@
 export function generateTimeSlots(openingHour: number, openingMinute: number, closingHour: number, closingMinute: number, slotMinutes: number): string[] {
   const slots: string[] = []
+  if (slotMinutes <= 0) return slots
   const startTotal = openingHour * 60 + openingMinute
   const endTotal = closingHour * 60 + closingMinute
   for (let t = startTotal; t < endTotal; t += slotMinutes) {
@@ -12,7 +13,9 @@ export function generateTimeSlots(openingHour: number, openingMinute: number, cl
 
 export function getDurationOptions(minDuration: number, maxDuration: number, slotMinutes: number): number[] {
   const options: number[] = []
-  for (let d = minDuration; d <= maxDuration; d += slotMinutes) {
+  if (slotMinutes <= 0) return options
+  // Konec musí padnout na hranici slotu, začíná se proto prvním násobkem slotu.
+  for (let d = Math.ceil(minDuration / slotMinutes) * slotMinutes; d <= maxDuration; d += slotMinutes) {
     options.push(d)
   }
   return options

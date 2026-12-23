@@ -6,7 +6,9 @@ import type { Profile } from '../types'
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [sessionLoading, setSessionLoading] = useState(true)
+  // Pro koho už doběhlo načtení profilu – do té doby nevíme, jestli je to admin.
+  const [profileLoadedFor, setProfileLoadedFor] = useState<string | null>(null)
   const [isRecovery, setIsRecovery] = useState(false)
 
   const fetchProfile = useCallback(async (userId: string) => {
@@ -16,6 +18,7 @@ export function useAuth() {
       .eq('id', userId)
       .single()
     setProfile(data)
+    setProfileLoadedFor(userId)
   }, [])
 
   useEffect(() => {
@@ -24,7 +27,7 @@ export function useAuth() {
       if (session?.user) {
         fetchProfile(session.user.id)
       }
-      setLoading(false)
+      setSessionLoading(false)
     })
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
@@ -36,6 +39,7 @@ export function useAuth() {
         fetchProfile(session.user.id)
       } else {
         setProfile(null)
+        setProfileLoadedFor(null)
       }
     })
 
@@ -100,6 +104,8 @@ export function useAuth() {
     }
     return { error }
   }
+
+  const loading = sessionLoading || (user !== null && profileLoadedFor !== user.id)
 
   return { user, profile, loading, signIn, signUp, signOut, resetPassword, updatePassword, updateDisplayName, isAdmin: profile?.role === 'admin', isRecovery }
 }

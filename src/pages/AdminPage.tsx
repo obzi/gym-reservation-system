@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import { useReservations } from '../hooks/useReservations'
 import type { Profile } from '../types'
-import type { GymSettings } from '../hooks/useSettings'
+import { validateSettings, type GymSettings } from '../lib/settings'
 import { ArrowLeft, Copy, Check, Trash2, UserX, UserCheck, Save } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { format, addDays } from 'date-fns'
@@ -65,7 +65,9 @@ function AdminSettings({ settings, onUpdateSettings }: { settings: GymSettings; 
   const hasChanges = JSON.stringify(form) !== JSON.stringify(settings)
 
   const handleSave = async () => {
-    setError(null)
+    const problem = validateSettings(form)
+    setError(problem)
+    if (problem) return
     setSaving(true)
     const { error } = await onUpdateSettings(form)
     if (error) {
@@ -184,10 +186,12 @@ function AdminReservations() {
   const futureEnd = format(addDays(new Date(), 30), 'yyyy-MM-dd')
   const { reservations, adminCancelReservation } = useReservations(today, futureEnd)
   const [cancelling, setCancelling] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
   const handleCancel = async (id: string) => {
     setCancelling(id)
-    await adminCancelReservation(id)
+    const { error } = await adminCancelReservation(id)
+    setError(error?.message ?? null)
     setCancelling(null)
   }
 
@@ -196,6 +200,7 @@ function AdminReservations() {
       <div className="p-4 border-b border-theme-border">
         <h2 className="font-semibold text-theme-text">Všechny rezervace</h2>
       </div>
+      {error && <p className="p-4 text-red-500 text-sm">{error}</p>}
       {reservations.length === 0 ? (
         <p className="p-4 text-theme-secondary text-sm">Žádné rezervace</p>
       ) : (
@@ -235,6 +240,7 @@ function AdminReservations() {
 
 function AdminUsers() {
   const [users, setUsers] = useState<Profile[]>([])
+  const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
 
   const fetchUsers = useCallback(async () => {
@@ -243,16 +249,19 @@ function AdminUsers() {
     setLoading(false)
   }, [])
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- stav se mění až po odpovědi serveru
   useEffect(() => { fetchUsers() }, [fetchUsers])
 
   const toggleActive = async (user: Profile) => {
-    await supabase.from('profiles').update({ active: !user.active }).eq('id', user.id)
+    const { error } = await supabase.from('profiles').update({ active: !user.active }).eq('id', user.id)
+    setError(error?.message ?? null)
     fetchUsers()
   }
 
   const deleteUser = async (user: Profile) => {
     if (!confirm(`Opravdu smazat uživatele ${user.display_name}?`)) return
-    await supabase.rpc('admin_delete_user', { p_user_id: user.id })
+    const { error } = await supabase.rpc('admin_delete_user', { p_user_id: user.id })
+    setError(error?.message ?? null)
     fetchUsers()
   }
 
@@ -263,6 +272,7 @@ function AdminUsers() {
       <div className="p-4 border-b border-theme-border">
         <h2 className="font-semibold text-theme-text">Uživatelé</h2>
       </div>
+      {error && <p className="p-4 text-red-500 text-sm">{error}</p>}
       <div className="divide-y divide-theme-border">
         {users.map((user) => (
           <div key={user.id} className="flex items-center gap-3 p-3">
@@ -317,6 +327,7 @@ function AdminInvites() {
     setLoading(false)
   }, [])
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- stav se mění až po odpovědi serveru
   useEffect(() => { fetchActiveTokens() }, [fetchActiveTokens])
 
   const generateInvite = async () => {

@@ -5,7 +5,7 @@ import { ThemeSwitcher } from '../components/ThemeSwitcher'
 import { useReservations } from '../hooks/useReservations'
 import { useTheme } from '../hooks/useTheme'
 import type { Profile } from '../types'
-import type { GymSettings } from '../hooks/useSettings'
+import type { GymSettings } from '../lib/settings'
 import { LogOut, Settings, Pencil, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
@@ -50,8 +50,8 @@ export function CalendarPage({ profile, userId, onSignOut, onUpdateName, setting
 
   return (
     <div className="min-h-screen bg-theme-bg">
-      <header className="bg-theme-surface border-b border-theme-border px-4 py-3 sticky top-0 z-40">
-        <div className="max-w-[1600px] mx-auto flex items-center justify-between">
+      <header className="bg-theme-surface border-b border-theme-border px-4 h-14 sticky top-0 z-40">
+        <div className="max-w-[1600px] mx-auto h-full flex items-center justify-between">
           <h1 className="text-lg font-bold text-theme-text">Posilovna</h1>
           <div className="flex items-center gap-2">
             <ThemeSwitcher theme={theme} setTheme={setTheme} />

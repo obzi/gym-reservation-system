@@ -1,13 +1,13 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 import type { Reservation } from '../types'
 
 export function useReservations(startDate: string, endDate: string) {
   const [reservations, setReservations] = useState<Reservation[]>([])
-  const [loading, setLoading] = useState(true)
+  const latestRequest = useRef(0)
 
   const fetchReservations = useCallback(async () => {
-    setLoading(true)
+    const request = ++latestRequest.current
     const { data } = await supabase
       .from('reservations')
       .select('*, profile:profiles(display_name)')
@@ -16,17 +16,18 @@ export function useReservations(startDate: string, endDate: string) {
       .order('date')
       .order('start_time')
 
-    if (data) {
+    // Při rychlém listování může dřívější odpověď dorazit až po novější.
+    if (data && request === latestRequest.current) {
       const mapped = data.map((r) => ({
         ...r,
         profile: r.profile ? { display_name: (r.profile as { display_name: string }).display_name } : undefined,
       }))
       setReservations(mapped as unknown as Reservation[])
     }
-    setLoading(false)
   }, [startDate, endDate])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- stav se mění až po odpovědi serveru
     fetchReservations()
 
     const channel = supabase
@@ -72,5 +73,5 @@ export function useReservations(startDate: string, endDate: string) {
     return { error }
   }
 
-  return { reservations, loading, createReservation, cancelReservation, adminCancelReservation, refetch: fetchReservations }
+  return { reservations, createReservation, cancelReservation, adminCancelReservation }
 }

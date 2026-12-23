@@ -4,7 +4,7 @@ import { cs } from 'date-fns/locale'
 import { assignColumns } from '../lib/columns'
 import { generateTimeSlots, timeToMinutes } from '../lib/constants'
 import type { Reservation } from '../types'
-import type { GymSettings } from '../hooks/useSettings'
+import type { GymSettings } from '../lib/settings'
 import { ReservationModal } from './ReservationModal'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useSwipe } from '../hooks/useSwipe'
@@ -24,6 +24,9 @@ function getUserColor(userId: string): { bg: string; text: string } {
     text: `hsl(${hue}, 60%, 20%)`,
   }
 }
+
+/** Stejně široké sloupce bez ohledu na obsah i nastavený limit osob. */
+const gridColumns = (count: number) => ({ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` })
 
 interface Props {
   reservations: Reservation[]
@@ -89,9 +92,9 @@ export function WeeklyGrid({ reservations, currentUserId, onCreateReservation, o
 
   const getSlotColor = (count: number): string => {
     if (count === 0) return 'bg-theme-slot-empty hover:bg-theme-slot-empty-hover'
+    if (count >= settings.max_overlap) return 'bg-theme-slot-full'
     if (count === 1) return 'bg-theme-slot-1 hover:bg-theme-slot-1-hover'
-    if (count === 2) return 'bg-theme-slot-2 hover:bg-theme-slot-2-hover'
-    return 'bg-theme-slot-full'
+    return 'bg-theme-slot-2 hover:bg-theme-slot-2-hover'
   }
 
   const handleSlotClick = (date: Date, time: string) => {
@@ -140,7 +143,7 @@ export function WeeklyGrid({ reservations, currentUserId, onCreateReservation, o
   return (
     <div className="w-full">
       {/* Week navigation */}
-      <div className="flex items-center justify-between mb-4 sticky top-[53px] z-30 bg-theme-bg py-2 -mx-4 px-4">
+      <div className="flex items-center justify-between mb-4 sticky top-14 z-30 h-13 bg-theme-bg -mx-4 px-4">
         <button
           onClick={() => onWeekChange(addDays(weekStart, -7))}
           className="p-2 rounded hover:bg-theme-hover text-theme-text"
@@ -148,7 +151,13 @@ export function WeeklyGrid({ reservations, currentUserId, onCreateReservation, o
           <ChevronLeft size={20} />
         </button>
         <h2 className="text-lg font-semibold text-theme-text">
-          {format(weekStart, 'd. MMMM', { locale: cs })} – {format(addDays(weekStart, 6), 'd. MMMM yyyy', { locale: cs })}
+          {/* Na mobilu krátce: zalomený nadpis by překryl název dne pod ním. */}
+          <span className="md:hidden whitespace-nowrap">
+            {format(weekStart, 'd. M.')} – {format(addDays(weekStart, 6), 'd. M. yyyy')}
+          </span>
+          <span className="hidden md:inline">
+            {format(weekStart, 'd. MMMM', { locale: cs })} – {format(addDays(weekStart, 6), 'd. MMMM yyyy', { locale: cs })}
+          </span>
         </h2>
         <button
           onClick={() => onWeekChange(addDays(weekStart, 7))}
@@ -176,11 +185,11 @@ export function WeeklyGrid({ reservations, currentUserId, onCreateReservation, o
           </colgroup>
           <thead>
             <tr>
-              <th className="border border-theme-border p-2 bg-theme-surface-alt text-theme-secondary sticky top-[97px] z-20">Čas</th>
+              <th className="border border-theme-border p-2 bg-theme-surface-alt text-theme-secondary sticky top-27 z-20">Čas</th>
               {days.map((day) => (
                 <th
                   key={day.toISOString()}
-                  className={`border border-theme-border p-2 sticky top-[97px] z-20 ${isSameDay(day, today) ? 'bg-theme-today-bg text-theme-today-text' : 'bg-theme-surface-alt text-theme-text'}`}
+                  className={`border border-theme-border p-2 sticky top-27 z-20 ${isSameDay(day, today) ? 'bg-theme-today-bg text-theme-today-text' : 'bg-theme-surface-alt text-theme-text'}`}
                 >
                   <div className="font-semibold">{format(day, 'EEEEEE', { locale: cs })}</div>
                   <div className={isSameDay(day, today) ? 'opacity-80' : 'text-theme-secondary'}>{format(day, 'd.M.')}</div>
@@ -207,18 +216,18 @@ export function WeeklyGrid({ reservations, currentUserId, onCreateReservation, o
                       onClick={() => canClick && handleSlotClick(day, time)}
                       title={slotRes.map((r) => r.profile?.display_name || 'Uživatel').join(', ')}
                     >
-                      <div className="min-h-[36px] flex">
+                      <div className="min-h-[36px] grid" style={gridColumns(columns.length)}>
                         {columns.map((r, idx) => {
                           if (!r) {
                             return (
-                              <div key={`empty-${idx}`} className={`flex-1 min-w-0 ${idx > 0 ? 'border-l border-white/30' : ''}`} />
+                              <div key={`empty-${idx}`} className={`${idx > 0 ? 'border-l border-white/30' : ''}`} />
                             )
                           }
                           const color = getUserColor(r.user_id)
                           return (
                           <div
                             key={r.id}
-                            className={`flex-1 min-w-0 flex items-center justify-center truncate px-0.5 text-[11px] leading-tight ${r.user_id === currentUserId ? 'font-bold' : ''} ${idx > 0 ? 'border-l border-white/30' : ''}`}
+                            className={`flex items-center justify-center truncate px-0.5 text-[11px] leading-tight ${r.user_id === currentUserId ? 'font-bold' : ''} ${idx > 0 ? 'border-l border-white/30' : ''}`}
                             style={{ backgroundColor: color.bg, color: color.text }}
                           >
                             {r.profile?.display_name || 'Uživatel'}
@@ -269,6 +278,7 @@ export function WeeklyGrid({ reservations, currentUserId, onCreateReservation, o
           startTime={modalData.time}
           maxEndTime={closingTime}
           existingReservations={reservations.filter((r) => r.date === modalData.date)}
+          currentUserId={currentUserId}
           onConfirm={handleCreate}
           onClose={() => setModalData(null)}
           settings={settings}
@@ -325,24 +335,14 @@ function MobileDayView({
   })
 
   const goNext = useCallback(() => {
-    setDayIndex((i) => {
-      if (i >= 6) {
-        onWeekChange(addDays(weekStart, 7))
-        return 0
-      }
-      return i + 1
-    })
-  }, [weekStart, onWeekChange])
+    if (dayIndex >= 6) onWeekChange(addDays(weekStart, 7))
+    setDayIndex(dayIndex >= 6 ? 0 : dayIndex + 1)
+  }, [dayIndex, weekStart, onWeekChange])
 
   const goPrev = useCallback(() => {
-    setDayIndex((i) => {
-      if (i <= 0) {
-        onWeekChange(addDays(weekStart, -7))
-        return 6
-      }
-      return i - 1
-    })
-  }, [weekStart, onWeekChange])
+    if (dayIndex <= 0) onWeekChange(addDays(weekStart, -7))
+    setDayIndex(dayIndex <= 0 ? 6 : dayIndex - 1)
+  }, [dayIndex, weekStart, onWeekChange])
 
   const swipe = useSwipe(goNext, goPrev)
 
@@ -351,7 +351,7 @@ function MobileDayView({
 
   return (
     <div className="md:hidden" {...swipe}>
-      <div className="flex items-center justify-between mb-3 sticky top-[97px] z-20 bg-theme-bg py-2 -mx-4 px-4">
+      <div className="flex items-center justify-between mb-3 sticky top-27 z-20 bg-theme-bg py-2 -mx-4 px-4">
         <button
           onClick={goPrev}
           className="p-2 rounded hover:bg-theme-hover text-theme-text"
@@ -385,18 +385,18 @@ function MobileDayView({
               <div className={`w-14 flex-shrink-0 p-1.5 text-xs font-mono border-r border-theme-border flex items-center justify-center text-theme-text ${getSlotColor(slotRes.length)}`}>
                 {time}
               </div>
-              <div className="flex-1 flex min-h-[32px]">
+              <div className="flex-1 grid min-h-[32px]" style={gridColumns(columns.length)}>
                 {columns.map((r, idx) => {
                   if (!r) {
                     return (
-                      <div key={`empty-${idx}`} className={`flex-1 min-w-0 ${idx > 0 ? 'border-l border-white/30' : ''}`} />
+                      <div key={`empty-${idx}`} className={`${idx > 0 ? 'border-l border-white/30' : ''}`} />
                     )
                   }
                   const color = getUserColor(r.user_id)
                   return (
                   <div
                     key={r.id}
-                    className={`flex-1 min-w-0 flex items-center justify-center truncate text-xs px-1 ${r.user_id === currentUserId ? 'font-bold' : ''} ${idx > 0 ? 'border-l border-white/30' : ''}`}
+                    className={`flex items-center justify-center truncate text-xs px-1 ${r.user_id === currentUserId ? 'font-bold' : ''} ${idx > 0 ? 'border-l border-white/30' : ''}`}
                     style={{ backgroundColor: color.bg, color: color.text }}
                   >
                     {r.profile?.display_name || 'Uživatel'}

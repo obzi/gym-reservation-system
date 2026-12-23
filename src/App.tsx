@@ -9,7 +9,7 @@ import { ResetPasswordPage } from './pages/ResetPasswordPage'
 
 export default function App() {
   const { user, profile, loading, signIn, signUp, signOut, resetPassword, updatePassword, updateDisplayName, isAdmin, isRecovery } = useAuth()
-  const { settings, loading: settingsLoading, updateSettings } = useSettings()
+  const { settings, loading: settingsLoading, updateSettings } = useSettings(user?.id)
 
   if (loading || settingsLoading) {
     return (
@@ -52,6 +52,7 @@ export default function App() {
             user && isAdmin ? <AdminPage settings={settings} onUpdateSettings={updateSettings} /> : <Navigate to="/" />
           }
         />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   )

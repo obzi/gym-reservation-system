@@ -33,7 +33,8 @@ export const MATYAS = '00000000-0000-0000-0000-000000000004'
 export async function createDatabase() {
   const db = new PGlite()
   await db.exec(SUPABASE_STUB)
-  for (const file of readdirSync(MIGRATIONS_DIR).sort()) {
+  // 009 jen zapíná pg_net, který PGlite nemá; nahrazuje ho schéma net výše.
+  for (const file of readdirSync(MIGRATIONS_DIR).filter((f) => f !== '009_enable_pg_net.sql').sort()) {
     await db.exec(readFileSync(join(MIGRATIONS_DIR, file), 'utf8'))
   }
   for (const [id, name] of [[ADMIN, 'Admin'], [JAKUB, 'Jakub'], [VOJTECH, 'Vojtěch'], [GIESL, 'Giesl'], [MATYAS, 'Matyas']]) {

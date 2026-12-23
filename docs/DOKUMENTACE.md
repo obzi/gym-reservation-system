@@ -5,7 +5,7 @@ Webová aplikace, ve které si pozvaní lidé rezervují čas v posilovně s ome
 - **Produkce:** <https://obzi.github.io/gym-reservation-system/>
 - **Návrh nového vzhledu:** [REDESIGN.md](REDESIGN.md)
 
-Popisuje stav databáze po migraci `008_partial_closures.sql`.
+Popisuje stav databáze po migraci `009_enable_pg_net.sql`.
 
 ## Obsah
 

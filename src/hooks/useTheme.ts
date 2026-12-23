@@ -1,18 +1,20 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 
-export type Theme = 'light' | 'dim' | 'dark'
+export type Theme = 'system' | 'light' | 'dark'
 
 const STORAGE_KEY = 'gym-theme'
 
 function getSavedTheme(): Theme {
-  return (localStorage.getItem(STORAGE_KEY) as Theme | null) || 'light'
+  const saved = localStorage.getItem(STORAGE_KEY)
+  if (saved === 'dim') return 'dark' // motiv z původního vzhledu
+  return saved === 'light' || saved === 'dark' ? saved : 'system'
 }
 
 /** Volá se i při startu aplikace, aby motiv platil na všech stránkách. */
 export function applyTheme(theme: Theme = getSavedTheme()) {
   const root = document.documentElement
-  root.classList.remove('light', 'dim', 'dark')
-  root.classList.add(theme)
+  root.classList.remove('light', 'dark')
+  if (theme !== 'system') root.classList.add(theme)
 }
 
 export function useTheme() {

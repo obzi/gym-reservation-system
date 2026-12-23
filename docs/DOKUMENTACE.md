@@ -5,7 +5,7 @@ Webová aplikace, ve které si pozvaní lidé rezervují čas v posilovně s ome
 - **Produkce:** <https://obzi.github.io/gym-reservation-system/>
 - **Návrh nového vzhledu:** [REDESIGN.md](REDESIGN.md)
 
-Popisuje stav databáze po migraci `006_hardening.sql`.
+Popisuje stav databáze po migraci `007_closed_days.sql`.
 
 ## Obsah
 
@@ -30,6 +30,7 @@ mindmap
       Týden na počítači
       Den na mobilu
       Přejetí prstem mezi dny
+      Zavřené a zamčené dny
       Změny v reálném čase
     Rezervace
       Vytvoření
@@ -40,11 +41,12 @@ mindmap
       Přihlášení
       Obnova hesla
       Změna jména
-      Tři barevné motivy
+      Světlý a tmavý motiv
     Administrace
       Všechny rezervace
       Uživatelé
       Pozvánky
+      Zavřené dny
       Nastavení posilovny
     Provoz
       GitHub Pages
@@ -78,12 +80,13 @@ flowchart LR
     SU(Deaktivovat nebo smazat uživatele)
     PO(Vytvořit a smazat pozvánku)
     NA(Změnit nastavení posilovny)
+    ZD(Zavřít a otevřít dny)
   end
 
   N --> R & P & H
   U --> J & M & K & V & Z
   A -->|vše, co uživatel| U
-  A --> ZC & SU & PO & NA
+  A --> ZC & ZD & SU & PO & NA
 ```
 
 | Akce | Návštěvník | Uživatel | Deaktivovaný | Admin |
@@ -93,6 +96,7 @@ flowchart LR
 | Vytvořit rezervaci | – | ✓ | – | ✓ |
 | Zrušit vlastní rezervaci | – | ✓ | ✓ | ✓ |
 | Zrušit cizí rezervaci | – | – | – | ✓ |
+| Zavřít nebo otevřít den | – | – | – | ✓ |
 | Spravovat uživatele, pozvánky a nastavení | – | – | – | ✓ |
 
 ## 3. Cesty uživatele
@@ -106,19 +110,22 @@ flowchart TD
   N["Nové heslo"]
   R["/register?token=… – Registrace"]
   K["/ – Kalendář"]
-  A["/admin – Administrace"]
+  M["/moje – Moje rezervace"]
+  P["/profil – Profil"]
+  A["/admin – Správa"]
 
   L -->|správné údaje| K
   L -->|Zapomenuté heslo| Z
   Z -->|odkaz z e-mailu| N
   N --> K
   R -->|platná pozvánka| K
-  K -->|jen admin| A
-  A -->|šipka zpět| K
-  K -->|odhlášení| L
+  K <-->|navigace| M
+  K <-->|navigace| P
+  K <-->|navigace, jen admin| A
+  P -->|odhlášení| L
 ```
 
-Neznámá adresa vede na `/`. Na `/admin` se bez role admina nedá dostat.
+Navigace je na mobilu dole, na počítači vlevo. Neznámá adresa vede na `/`. Na `/admin` se bez role admina nedá dostat.
 
 ### Od pozvánky k účtu
 
@@ -128,7 +135,7 @@ sequenceDiagram
   actor N as Nový člověk
   participant W as Aplikace
   participant S as Supabase
-  A->>W: Admin → Pozvánky → Vygenerovat (24 h, 48 h, 7 dní)
+  A->>W: Správa → Pozvánky → Vygenerovat (24 h, 48 h, 7 dní)
   W->>S: uloží token s platností
   A->>N: pošle zkopírovaný odkaz
   N->>W: otevře odkaz, vyplní jméno, e-mail a heslo
@@ -148,48 +155,83 @@ Pozvánka se použitím nespotřebuje, do vypršení se přes ni může registro
 
 ```mermaid
 flowchart TD
-  S([Chci si zacvičit]) --> D[Najdu den a čas v kalendáři]
-  D --> K{Na co klepnu?}
-  K -->|uplynulý čas| X1[Nic se nestane]
-  K -->|plný slot| X2[Hláška: slot je plný]
-  K -->|svou rezervaci| ZR[Nabídka zrušení]
-  K -->|volný slot| M[Okno Nová rezervace]
-  M --> T[Zvolím délku]
-  T --> C{Je v celém rozsahu místo<br/>a nemám tam jinou rezervaci?}
-  C -->|ne| T
-  C -->|ano| P[Potvrdit]
+  S([Chci si zacvičit]) --> K{Vím kdy?}
+  K -->|ne| R[Tlačítko Rezervovat] --> F[Aplikace najde první volný termín]
+  K -->|ano| D[Vyberu den a klepnu do osy na čas]
+  D --> X{Je den otevřený?}
+  X -->|zavřeno| X1[Den je šrafovaný i s důvodem]
+  X -->|zamčeno| X2[Den ukazuje, odkdy půjde rezervovat]
+  X -->|ano| M
+  F --> M[Panel s předvyplněným začátkem]
+  M --> T[Upravím začátek a délku,<br/>nedostupné délky jsou přeškrtnuté]
+  T --> P[Rezervovat]
   P --> DB{Databáze ověří<br/>všechna pravidla}
-  DB -->|zamítne| E[Okno se zavře a zobrazí se důvod]
-  E --> D
+  DB -->|zamítne| E[Důvod se ukáže přímo v panelu]
+  E --> T
   DB -->|povolí| OK([Rezervace je v kalendáři u všech])
 ```
 
-Nejkratší cesta: **klepnout na slot → vybrat délku → Potvrdit**.
+Nejkratší cesta: **klepnout na čas → Rezervovat**. Předvybraná je hodina, nebo nejdelší kratší doba, která se vejde.
 
 ### Zrušení rezervace
 
 ```mermaid
 flowchart LR
   subgraph Uživatel
-    U1[Klepnu na svou rezervaci] --> U2[Ano, zrušit] --> U3([Místo je volné])
+    U1[Klepnu na svou rezervaci<br/>v kalendáři nebo v Moje] --> U2[Zrušit rezervaci] --> U3([Místo je volné])
   end
   subgraph Admin
-    A1[Admin → Rezervace] --> A2[Ikona koše] --> A3([Místo je volné]) --> A4[E-mail původnímu majiteli]
+    A1[Správa → Rezervace] --> A2[Ikona koše a potvrzení] --> A3([Místo je volné]) --> A4[E-mail původnímu majiteli]
   end
 ```
 
-Uživatel zruší rezervaci klepnutím na slot, který ještě nezačal. Admin ji v seznamu ruší bez potvrzení.
+Uživatel může zrušit rezervaci, dokud neskončila.
+
+### Zavření posilovny
+
+```mermaid
+sequenceDiagram
+  actor A as Admin
+  participant W as Aplikace
+  participant D as Databáze
+  actor Z as Zákazníci
+  A->>W: Správa → Zavřené dny: od, do, důvod
+  W->>D: admin_close_days
+  D->>D: zamkne dny, nikdo nemůže přidat rezervaci
+  alt na dny jsou rezervace
+    D-->>W: seznam rezervací, nic se nezměnilo
+    W-->>A: Tyto rezervace se smažou a zákazníkům přijde e-mail
+    alt Nezavírat
+      A->>W: konec, vše zůstává
+    else Zavřít a zrušit
+      W->>D: admin_close_days s ID potvrzených rezervací
+      Note over D: přibyla mezitím další? zeptá se znovu
+      D->>D: zavře dny a smaže rezervace
+      D->>Z: každému jeden e-mail se všemi termíny a důvodem
+      D-->>W: počet zrušených a odeslaných
+    end
+  else dny jsou prázdné
+    D->>D: zavře dny
+  end
+```
+
+- Zavřít jde dnešek a budoucnost, najednou nejvýš rok.
+- Při zavření dneška zůstanou rezervace, které už skončily.
+- Otevřením dne se zrušené rezervace neobnoví.
+- Když e-maily nejsou nastavené, dny se zavřou a admin dostane upozornění, že zákazníky musí informovat sám.
 
 ### Další úkoly krok za krokem
 
 | Chci… | Cesta |
 |---|---|
-| Změnit jméno | Kalendář → tužka → nové jméno → Uložit |
+| Změnit jméno | Profil → jméno → Uložit |
 | Obnovit heslo | Přihlášení → Zapomenuté heslo → e-mail → odkaz → nové heslo |
-| Přepnout motiv | Kalendář → slunce / monitor / měsíc |
-| Pozvat člověka | Admin → Pozvánky → platnost → Vygenerovat → Kopírovat |
-| Pozastavit uživatele | Admin → Uživatelé → ikona postavy s křížkem |
-| Změnit kapacitu nebo otevírací dobu | Admin → Nastavení → Uložit |
+| Přepnout motiv | Profil → Podle systému / Světlý / Tmavý |
+| Zobrazit své termíny | Moje |
+| Zavřít posilovnu | Správa → Zavřené dny → od, do, důvod → Zavřít |
+| Pozvat člověka | Správa → Pozvánky → platnost → Vygenerovat → Kopírovat |
+| Pozastavit uživatele | Správa → Uživatelé → ikona postavy s křížkem |
+| Změnit kapacitu nebo otevírací dobu | Správa → Nastavení → Uložit |
 
 ### Životní cyklus rezervace
 
@@ -198,7 +240,7 @@ stateDiagram-v2
   [*] --> Nadcházející: create_reservation
   Nadcházející --> Probíhá: nastal začátek
   Probíhá --> Proběhlá: nastal konec
-  Nadcházející --> [*]: zruší majitel nebo admin
+  Nadcházející --> [*]: zruší majitel, admin nebo zavření dne
   Probíhá --> [*]: zruší majitel nebo admin
   Proběhlá --> [*]: smazání uživatele
 ```
@@ -220,6 +262,7 @@ Závazně je kontroluje databázová funkce `create_reservation`. Klient je kont
 Neměnná pravidla:
 
 - Uživatel musí být aktivní.
+- Den nesmí být zavřený.
 - Rezervace nesmí začínat v minulosti. „Dnes“ se počítá v pražském čase.
 - Začátek i konec musí ležet na hranici slotu, počítáno od otevření.
 - Vlastní rezervace se nesmí překrývat, navazovat na sebe můžou.
@@ -290,6 +333,7 @@ erDiagram
   AUTH_USERS ||--|| PROFILES : "má profil"
   PROFILES ||--o{ RESERVATIONS : "vytváří"
   PROFILES |o--o{ INVITE_TOKENS : "vystavil"
+  PROFILES |o--o{ GYM_CLOSURES : "zavřel"
   PROFILES {
     uuid id PK
     text email
@@ -309,6 +353,12 @@ erDiagram
     uuid id PK
     uuid token
     timestamptz expires_at
+    uuid created_by FK
+    timestamptz created_at
+  }
+  GYM_CLOSURES {
+    date date PK
+    text reason
     uuid created_by FK
     timestamptz created_at
   }
@@ -336,14 +386,17 @@ Smazání profilu smaže i jeho rezervace. Pozvánky zůstanou, jen bez autora.
 |---|---|---|
 | `create_reservation` | uživatel | jediná cesta, jak vytvořit rezervaci |
 | `admin_cancel_reservation` | admin | zruší rezervaci a pošle e-mail |
+| `admin_close_days` | admin | zavře dny, zruší rezervace a pošle e-maily |
 | `admin_delete_user` | admin | smaže profil i účet |
 | `handle_new_user` | trigger | založí profil po registraci |
 | `protect_profile_columns` | trigger | uživatel si smí měnit jen jméno |
+| `reject_reservation_on_closed_day` | trigger | odmítne rezervaci na zavřený den |
 | `is_admin` | ostatní funkce | ověření role |
+| `send_cancellation_email` | ostatní funkce | předá e-mail Edge Function |
 
 ## 7. Kalendář a řazení do sloupců
 
-Slot má tolik sloupců, kolik lidí může cvičit současně. Kdo je ve kterém, určuje [`assignColumns`](../src/lib/columns.ts):
+Kalendář je časová osa, rezervace jsou souvislé bloky. Každý den má tolik sloupců, kolik lidí může cvičit současně. Kdo je ve kterém, určuje [`assignColumns`](../src/lib/columns.ts):
 
 1. Navazující rezervace jednoho člověka se spojí do bloku.
 2. Bloky se seřadí podle začátku, při shodě podle ID uživatele.
@@ -365,22 +418,27 @@ gantt
 
 Dřív se každá rezervace řadila zvlášť. Druhá Vojtěchova rezervace proto ve 12:45 přeskočila do sloupce, který uvolnil Jakub. Po pauze začíná člověk znovu v prvním volném sloupci.
 
-Barva jména se počítá z ID uživatele, takže je všude stejná. Barva času ukazuje obsazenost: bez barvy volno, zelená jeden člověk, žlutá částečně obsazeno, červená plno.
+Zelený blok je moje rezervace, šedý cizí. Proužek pod číslem dne ukazuje, jaká část kapacity je obsazená. Zavřený den je šrafovaný.
 
 ## 8. Mapa kódu
 
 ```
 src/
   App.tsx                  směrování a ochrana stránek
-  pages/                   přihlášení, registrace, nové heslo, kalendář, administrace
+  pages/                   přihlášení, registrace, nové heslo, kalendář, moje, profil, správa
   components/
-    WeeklyGrid.tsx         týden (počítač) a den (mobil), zrušení rezervace
-    ReservationModal.tsx   výběr délky a potvrzení
-    ThemeSwitcher.tsx
+    AppShell.tsx           navigace
+    DayStrip.tsx           pruh dní se stavem a obsazeností
+    Timeline.tsx           časová osa s bloky, den i týden
+    BookingSheet.tsx       výběr začátku a délky
+    AdminClosures.tsx      zavřené dny
+    Sheet, ConfirmSheet    panel a potvrzení nevratné akce
   hooks/                   práce se Supabase, motiv, přejetí prstem
   lib/
     columns.ts             řazení do sloupců
     availability.ts        kontrola kapacity a vlastního překryvu
+    calendar.ts            stav dne, volné začátky, obsazenost
+    errors.ts              české znění chyb Supabase
     settings.ts            výchozí nastavení a jeho kontrola
     constants.ts           výpočty s časem
 supabase/
@@ -401,8 +459,9 @@ npm run build   # včetně kontroly typů
 | Soubor | Co hlídá |
 |---|---|
 | `src/lib/columns.test.ts` | stálé sloupce, žádné překrytí, nejmenší možný počet sloupců |
+| `src/lib/calendar.test.ts` | zavřené a zamčené dny, volné začátky |
 | `src/lib/lib.test.ts` | sloty, délky, kapacita, kontrola nastavení |
-| `supabase/tests/migrations.test.ts` | pravidla rezervací a oprávnění proti skutečnému PostgreSQL (PGlite) |
+| `supabase/tests/migrations.test.ts` | pravidla rezervací, zavřené dny a oprávnění proti skutečnému PostgreSQL (PGlite) |
 | `supabase/tests/email.test.ts` | obsah e-mailu |
 
 Testy migrací nahrazují části Supabase (Auth, Vault, `pg_net`) zjednodušenými verzemi. Komponenty a souběh dvou požadavků automaticky pokryté nejsou.
@@ -411,30 +470,28 @@ Testy migrací nahrazují části Supabase (Auth, Vault, `pg_net`) zjednodušen�
 
 **Nasazení klienta:** push do `main` sestaví aplikaci a publikuje ji do větve `gh-pages`. Databáze a Edge Function se tím **nenasazují**.
 
-**Nasazení databáze:** nové soubory z `supabase/migrations` spusť v pořadí v SQL Editoru. Migrace 006 potřebuje ve Vaultu `project_url` a `service_role_key`, postup je v její hlavičce.
+**Nasazení databáze:** nové soubory z `supabase/migrations` spusť v pořadí v SQL Editoru. E-maily potřebují ve Vaultu `project_url` a `notify_secret`, postup je v hlavičce migrace 007.
 
 **Nasazení e-mailů:**
 
 ```bash
 supabase functions deploy notify-cancellation --project-ref <PROJECT_REF>
-supabase secrets set GMAIL_USER=… GMAIL_APP_PASSWORD=… --project-ref <PROJECT_REF>
+supabase secrets set GMAIL_USER=… GMAIL_APP_PASSWORD=… NOTIFY_SECRET=… --project-ref <PROJECT_REF>
 ```
 
 | Tajný údaj | Kde |
 |---|---|
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | GitHub Secrets a místní `.env` |
 | `SUPABASE_SERVICE_ROLE_KEY` | GitHub Secrets (udržování databáze v chodu) |
-| `project_url`, `service_role_key` | Supabase Vault |
-| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | secrets Edge Function |
+| `project_url`, `notify_secret` | Supabase Vault |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `NOTIFY_SECRET` | secrets Edge Function; `NOTIFY_SECRET` je stejná hodnota jako `notify_secret` ve Vaultu |
 
 Klíč `service_role` obchází všechna oprávnění. Nikdy nepatří do repozitáře ani do proměnné s předponou `VITE_`.
 
 ## 11. Známá omezení
 
-- Dny za hranicí rezervací vypadají jako volné, důvod se člověk dozví až po potvrzení.
-- Chyba se zobrazí nad kalendářem, takže při odrolování není vidět.
-- Některé chyby přihlášení jsou anglicky (text přichází ze Supabase).
-- Admin ruší rezervaci bez potvrzení a může smazat i sám sebe.
-- Kalendář se nedá ovládat klávesnicí.
+- O odeslání e-mailu aplikace ví jen to, že byl předán k odeslání. Jestli dorazil, se pozná v logu Edge Function.
+- Klepnutí do časové osy nejde nahradit klávesnicí. Stejného výsledku se dosáhne tlačítkem Rezervovat a posunem začátku.
+- Obrazovka Moje ukazuje jen posledních 14 dní.
 
-Většinu z nich řeší [návrh redesignu](REDESIGN.md).
+Další plány jsou v [návrhu redesignu](REDESIGN.md).

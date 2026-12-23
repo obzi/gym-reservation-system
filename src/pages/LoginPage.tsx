@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { translateError } from '../lib/errors'
 
 interface Props {
   onSignIn: (email: string, password: string) => Promise<{ error: { message: string } | null }>
@@ -21,30 +22,30 @@ export function LoginPage({ onSignIn, onResetPassword }: Props) {
     if (resetMode) {
       const { error } = await onResetPassword(email)
       if (error) {
-        setError(error.message)
+        setError(translateError(error.message))
       } else {
         setResetSent(true)
       }
     } else {
       const { error } = await onSignIn(email, password)
       if (error) {
-        setError(error.message)
+        setError(translateError(error.message))
       }
     }
     setLoading(false)
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-theme-bg px-4">
-      <div className="bg-theme-surface p-8 rounded-lg shadow-sm border border-theme-border w-full max-w-sm">
+    <div className="min-h-dvh flex items-center justify-center bg-theme-bg px-4">
+      <div className="bg-theme-surface p-8 rounded-2xl border border-theme-border w-full max-w-sm">
         <h1 className="text-2xl font-bold text-center mb-6 text-theme-text">{resetMode ? 'Zapomenuté heslo' : 'Rezervace posilovny'}</h1>
 
         {resetSent ? (
           <div className="text-center">
-            <p className="text-green-600 mb-4">Odkaz pro obnovu hesla byl odeslán na váš email.</p>
+            <p className="text-accent mb-4">Odkaz pro obnovu hesla byl odeslán na váš email.</p>
             <button
               onClick={() => { setResetMode(false); setResetSent(false) }}
-              className="text-blue-500 hover:underline text-sm"
+              className="text-accent hover:underline text-sm"
             >
               Zpět na přihlášení
             </button>
@@ -58,7 +59,7 @@ export function LoginPage({ onSignIn, onResetPassword }: Props) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="w-full border border-theme-border rounded px-3 py-2 bg-theme-surface-alt text-theme-text focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full border border-theme-border rounded px-3 py-2 bg-theme-surface-alt text-theme-text focus:outline-none focus:ring-2 focus:ring-accent"
               />
             </div>
 
@@ -70,13 +71,13 @@ export function LoginPage({ onSignIn, onResetPassword }: Props) {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  className="w-full border border-theme-border rounded px-3 py-2 bg-theme-surface-alt text-theme-text focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full border border-theme-border rounded px-3 py-2 bg-theme-surface-alt text-theme-text focus:outline-none focus:ring-2 focus:ring-accent"
                 />
               </div>
             )}
 
             {error && (
-              <div className="p-2 bg-red-100 border border-red-300 text-red-700 text-sm rounded">
+              <div className="p-2 border border-danger text-danger text-sm rounded">
                 {error}
               </div>
             )}
@@ -84,7 +85,7 @@ export function LoginPage({ onSignIn, onResetPassword }: Props) {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 disabled:opacity-50"
+              className="w-full bg-accent text-on-accent py-2 rounded hover:opacity-90 disabled:opacity-50"
             >
               {loading ? 'Načítám...' : resetMode ? 'Odeslat odkaz' : 'Přihlásit se'}
             </button>
@@ -94,7 +95,7 @@ export function LoginPage({ onSignIn, onResetPassword }: Props) {
                 <button
                   type="button"
                   onClick={() => setResetMode(false)}
-                  className="text-blue-500 hover:underline"
+                  className="text-accent hover:underline"
                 >
                   Zpět na přihlášení
                 </button>
@@ -102,7 +103,7 @@ export function LoginPage({ onSignIn, onResetPassword }: Props) {
                 <button
                   type="button"
                   onClick={() => setResetMode(true)}
-                  className="text-blue-500 hover:underline"
+                  className="text-accent hover:underline"
                 >
                   Zapomenuté heslo
                 </button>

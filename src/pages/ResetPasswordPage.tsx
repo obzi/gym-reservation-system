@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { translateError } from '../lib/errors'
 
 interface Props {
   onUpdatePassword: (password: string) => Promise<{ error: { message: string } | null }>
@@ -27,7 +28,7 @@ export function ResetPasswordPage({ onUpdatePassword }: Props) {
     setLoading(true)
     const { error } = await onUpdatePassword(password)
     if (error) {
-      setError(error.message)
+      setError(translateError(error.message))
     } else {
       setSuccess(true)
     }
@@ -36,11 +37,11 @@ export function ResetPasswordPage({ onUpdatePassword }: Props) {
 
   if (success) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-theme-bg px-4">
-        <div className="bg-theme-surface p-8 rounded-lg shadow-sm border border-theme-border w-full max-w-sm text-center">
+      <div className="min-h-dvh flex items-center justify-center bg-theme-bg px-4">
+        <div className="bg-theme-surface p-8 rounded-2xl border border-theme-border w-full max-w-sm text-center">
           <h1 className="text-xl font-bold mb-4 text-theme-text">Heslo změněno</h1>
           <p className="text-theme-secondary mb-4">Vaše heslo bylo úspěšně změněno.</p>
-          <a href="/gym-reservation-system/" className="text-blue-500 hover:underline">
+          <a href="/gym-reservation-system/" className="text-accent hover:underline">
             Pokračovat do aplikace
           </a>
         </div>
@@ -49,8 +50,8 @@ export function ResetPasswordPage({ onUpdatePassword }: Props) {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-theme-bg px-4">
-      <div className="bg-theme-surface p-8 rounded-lg shadow-sm border border-theme-border w-full max-w-sm">
+    <div className="min-h-dvh flex items-center justify-center bg-theme-bg px-4">
+      <div className="bg-theme-surface p-8 rounded-2xl border border-theme-border w-full max-w-sm">
         <h1 className="text-2xl font-bold text-center mb-6 text-theme-text">Nové heslo</h1>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -62,7 +63,7 @@ export function ResetPasswordPage({ onUpdatePassword }: Props) {
               onChange={(e) => setPassword(e.target.value)}
               required
               minLength={6}
-              className="w-full border border-theme-border rounded px-3 py-2 bg-theme-surface-alt text-theme-text focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full border border-theme-border rounded px-3 py-2 bg-theme-surface-alt text-theme-text focus:outline-none focus:ring-2 focus:ring-accent"
             />
           </div>
 
@@ -74,12 +75,12 @@ export function ResetPasswordPage({ onUpdatePassword }: Props) {
               onChange={(e) => setConfirm(e.target.value)}
               required
               minLength={6}
-              className="w-full border border-theme-border rounded px-3 py-2 bg-theme-surface-alt text-theme-text focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full border border-theme-border rounded px-3 py-2 bg-theme-surface-alt text-theme-text focus:outline-none focus:ring-2 focus:ring-accent"
             />
           </div>
 
           {error && (
-            <div className="p-2 bg-red-100 border border-red-300 text-red-700 text-sm rounded">
+            <div className="p-2 border border-danger text-danger text-sm rounded">
               {error}
             </div>
           )}
@@ -87,7 +88,7 @@ export function ResetPasswordPage({ onUpdatePassword }: Props) {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 disabled:opacity-50"
+            className="w-full bg-accent text-on-accent py-2 rounded hover:opacity-90 disabled:opacity-50"
           >
             {loading ? 'Ukládám...' : 'Nastavit heslo'}
           </button>

@@ -18,9 +18,9 @@ Webová aplikace pro rezervaci posilovny. Invite-only systém s týdenním kalen
 2. Zapněte rozšíření `pg_net` a v SQL Editoru spusťte postupně **všechny** soubory ze `supabase/migrations`
 3. Nastavte **Site URL** v Authentication > URL Configuration na URL vaší aplikace
 4. Pro email notifikace:
-   - Uložte `project_url` a `service_role_key` do Supabase Vault (postup v hlavičce `006_hardening.sql`)
+   - Uložte `project_url` a `notify_secret` do Supabase Vault (postup v hlavičce `007_closed_days.sql`)
    - Deployněte Edge Function `notify-cancellation`
-   - Nastavte její secrets `GMAIL_USER` a `GMAIL_APP_PASSWORD` (heslo aplikace z Google účtu)
+   - Nastavte její secrets `GMAIL_USER`, `GMAIL_APP_PASSWORD` (heslo aplikace z Google účtu) a `NOTIFY_SECRET` (stejná hodnota jako `notify_secret`)
 
 ### Vytvoření prvního admin uživatele
 
@@ -62,8 +62,9 @@ npm run lint
 
 ## Funkce
 
-- **Týdenní kalendář** s 15min sloty (07:00–22:00)
-- **Mobilní zobrazení** s přepínáním dnů
+- **Kalendář** jako časová osa, týden na počítači a den na mobilu
+- **Moje rezervace** a profil se světlým a tmavým motivem
+- **Zavřené dny**: admin zavře posilovnu, dotčené rezervace se po potvrzení zruší a zákazníci dostanou e-mail
 - **Max 3 osoby** na jeden slot (server-side validace)
 - **Rezervace max 3 dny dopředu** (včetně dnes)
 - **Invite-only registrace** přes admin-generované odkazy
@@ -77,4 +78,4 @@ npm run lint
 |---|---|
 | `VITE_SUPABASE_URL` | URL vašeho Supabase projektu |
 | `VITE_SUPABASE_ANON_KEY` | Anon key Supabase projektu |
-| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | Odesílání e-mailů (v Supabase Edge Functions secrets) |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `NOTIFY_SECRET` | Odesílání e-mailů (v Supabase Edge Functions secrets) |

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams, Link, useNavigate } from 'react-router-dom'
+import { translateError } from '../lib/errors'
 
 interface Props {
   onSignUp: (email: string, password: string, displayName: string, token: string) => Promise<{ error: { message: string } | null }>
@@ -19,11 +20,11 @@ export function RegisterPage({ onSignUp }: Props) {
 
   if (!token) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-theme-bg px-4">
-        <div className="bg-theme-surface p-8 rounded-lg shadow-sm border border-theme-border w-full max-w-sm text-center">
+      <div className="min-h-dvh flex items-center justify-center bg-theme-bg px-4">
+        <div className="bg-theme-surface p-8 rounded-2xl border border-theme-border w-full max-w-sm text-center">
           <h1 className="text-xl font-bold mb-4 text-theme-text">Neplatný odkaz</h1>
           <p className="text-theme-secondary mb-4">Pozvánka vypršela, kontaktuj správce</p>
-          <Link to="/" className="text-blue-500 hover:underline">Přihlásit se</Link>
+          <Link to="/" className="text-accent hover:underline">Přihlásit se</Link>
         </div>
       </div>
     )
@@ -42,7 +43,7 @@ export function RegisterPage({ onSignUp }: Props) {
 
     const { error } = await onSignUp(email, password, displayName, token)
     if (error) {
-      setError(error.message)
+      setError(translateError(error.message))
     } else {
       setSuccess(true)
     }
@@ -51,11 +52,11 @@ export function RegisterPage({ onSignUp }: Props) {
 
   if (success) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-theme-bg px-4">
-        <div className="bg-theme-surface p-8 rounded-lg shadow-sm border border-theme-border w-full max-w-sm text-center">
+      <div className="min-h-dvh flex items-center justify-center bg-theme-bg px-4">
+        <div className="bg-theme-surface p-8 rounded-2xl border border-theme-border w-full max-w-sm text-center">
           <h1 className="text-xl font-bold mb-4 text-theme-text">Registrace úspěšná!</h1>
           <p className="text-theme-secondary mb-4">Účet byl vytvořen. Můžeš se přihlásit.</p>
-          <button onClick={() => navigate('/')} className="text-blue-500 hover:underline">
+          <button onClick={() => navigate('/')} className="text-accent hover:underline">
             Přihlásit se
           </button>
         </div>
@@ -64,8 +65,8 @@ export function RegisterPage({ onSignUp }: Props) {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-theme-bg px-4">
-      <div className="bg-theme-surface p-8 rounded-lg shadow-sm border border-theme-border w-full max-w-sm">
+    <div className="min-h-dvh flex items-center justify-center bg-theme-bg px-4">
+      <div className="bg-theme-surface p-8 rounded-2xl border border-theme-border w-full max-w-sm">
         <h1 className="text-2xl font-bold text-center mb-6 text-theme-text">Registrace</h1>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -76,7 +77,7 @@ export function RegisterPage({ onSignUp }: Props) {
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               required
-              className="w-full border border-theme-border rounded px-3 py-2 bg-theme-surface-alt text-theme-text focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full border border-theme-border rounded px-3 py-2 bg-theme-surface-alt text-theme-text focus:outline-none focus:ring-2 focus:ring-accent"
             />
           </div>
 
@@ -87,7 +88,7 @@ export function RegisterPage({ onSignUp }: Props) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="w-full border border-theme-border rounded px-3 py-2 bg-theme-surface-alt text-theme-text focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full border border-theme-border rounded px-3 py-2 bg-theme-surface-alt text-theme-text focus:outline-none focus:ring-2 focus:ring-accent"
             />
           </div>
 
@@ -99,12 +100,12 @@ export function RegisterPage({ onSignUp }: Props) {
               onChange={(e) => setPassword(e.target.value)}
               required
               minLength={6}
-              className="w-full border border-theme-border rounded px-3 py-2 bg-theme-surface-alt text-theme-text focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full border border-theme-border rounded px-3 py-2 bg-theme-surface-alt text-theme-text focus:outline-none focus:ring-2 focus:ring-accent"
             />
           </div>
 
           {error && (
-            <div className="p-2 bg-red-100 border border-red-300 text-red-700 text-sm rounded">
+            <div className="p-2 border border-danger text-danger text-sm rounded">
               {error}
             </div>
           )}
@@ -112,13 +113,13 @@ export function RegisterPage({ onSignUp }: Props) {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 disabled:opacity-50"
+            className="w-full bg-accent text-on-accent py-2 rounded hover:opacity-90 disabled:opacity-50"
           >
             {loading ? 'Registruji...' : 'Zaregistrovat se'}
           </button>
 
           <div className="text-center text-sm">
-            <Link to="/" className="text-blue-500 hover:underline">
+            <Link to="/" className="text-accent hover:underline">
               Už mám účet
             </Link>
           </div>

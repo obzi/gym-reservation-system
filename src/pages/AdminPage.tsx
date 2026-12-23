@@ -1,46 +1,41 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import { useReservations } from '../hooks/useReservations'
-import type { Profile } from '../types'
+import type { Profile, Reservation } from '../types'
 import { validateSettings, type GymSettings } from '../lib/settings'
-import { ArrowLeft, Copy, Check, Trash2, UserX, UserCheck, Save } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { Copy, Check, Trash2, UserX, UserCheck, Save } from 'lucide-react'
 import { format, addDays } from 'date-fns'
+import { AdminClosures } from '../components/AdminClosures'
+import { ConfirmSheet } from '../components/ConfirmSheet'
+import { translateError } from '../lib/errors'
+import { useToast } from '../lib/toast'
 
 interface AdminPageProps {
+  userId: string
   settings: GymSettings
   onUpdateSettings: (updates: Partial<GymSettings>) => Promise<{ error: { message: string } | null }>
 }
 
-export function AdminPage({ settings, onUpdateSettings }: AdminPageProps) {
-  const navigate = useNavigate()
-  const [tab, setTab] = useState<'reservations' | 'users' | 'invites' | 'settings'>('reservations')
+export function AdminPage({ userId, settings, onUpdateSettings }: AdminPageProps) {
+  const [tab, setTab] = useState<'reservations' | 'closures' | 'users' | 'invites' | 'settings'>('reservations')
 
   const tabs = [
     { key: 'reservations' as const, label: 'Rezervace' },
+    { key: 'closures' as const, label: 'Zavřené dny' },
     { key: 'users' as const, label: 'Uživatelé' },
     { key: 'invites' as const, label: 'Pozvánky' },
     { key: 'settings' as const, label: 'Nastavení' },
   ]
 
   return (
-    <div className="min-h-screen bg-theme-bg">
-      <header className="bg-theme-surface border-b border-theme-border px-4 py-3">
-        <div className="max-w-4xl mx-auto flex items-center gap-3">
-          <button onClick={() => navigate('/')} className="p-2 hover:bg-theme-hover rounded text-theme-text">
-            <ArrowLeft size={18} />
-          </button>
-          <h1 className="text-lg font-bold text-theme-text">Administrace</h1>
-        </div>
-      </header>
-
-      <main className="max-w-4xl mx-auto p-4">
+    <main className="max-w-4xl mx-auto p-4">
+        <h1 className="text-xl font-bold mb-4">Správa</h1>
         <div className="flex gap-2 mb-6 overflow-x-auto -mx-4 px-4 pb-1">
           {tabs.map((t) => (
             <button
               key={t.key}
               onClick={() => setTab(t.key)}
-              className={`px-4 py-2 rounded text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0 ${tab === t.key ? 'bg-blue-600 text-white' : 'bg-theme-surface text-theme-secondary hover:bg-theme-hover border border-theme-border'}`}
+              className={`px-4 min-h-11 rounded-full text-sm font-medium transition-colors whitespace-nowrap flex-shrink-0 ${tab === t.key ? 'bg-accent text-on-accent' : 'bg-theme-surface text-theme-secondary hover:bg-theme-hover border border-theme-border'}`}
             >
               {t.label}
             </button>
@@ -48,11 +43,11 @@ export function AdminPage({ settings, onUpdateSettings }: AdminPageProps) {
         </div>
 
         {tab === 'reservations' && <AdminReservations />}
-        {tab === 'users' && <AdminUsers />}
+        {tab === 'closures' && <AdminClosures />}
+        {tab === 'users' && <AdminUsers userId={userId} />}
         {tab === 'invites' && <AdminInvites />}
         {tab === 'settings' && <AdminSettings settings={settings} onUpdateSettings={onUpdateSettings} />}
-      </main>
-    </div>
+    </main>
   )
 }
 
@@ -161,7 +156,7 @@ function AdminSettings({ settings, onUpdateSettings }: { settings: GymSettings; 
       </div>
 
       {error && (
-        <div className="mt-4 p-2 bg-red-100 border border-red-300 text-red-700 text-sm rounded">
+        <div className="mt-4 p-2 border border-danger text-danger text-sm rounded">
           {error}
         </div>
       )}
@@ -170,12 +165,12 @@ function AdminSettings({ settings, onUpdateSettings }: { settings: GymSettings; 
         <button
           onClick={handleSave}
           disabled={saving || !hasChanges}
-          className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
+          className="flex items-center gap-2 px-4 py-2 bg-accent text-on-accent rounded hover:opacity-90 disabled:opacity-50"
         >
           <Save size={16} />
           {saving ? 'Ukládám...' : 'Uložit'}
         </button>
-        {saved && <span className="text-green-500 text-sm">Uloženo</span>}
+        {saved && <span className="text-accent text-sm">Uloženo</span>}
       </div>
     </div>
   )
@@ -185,13 +180,13 @@ function AdminReservations() {
   const today = format(new Date(), 'yyyy-MM-dd')
   const futureEnd = format(addDays(new Date(), 30), 'yyyy-MM-dd')
   const { reservations, adminCancelReservation } = useReservations(today, futureEnd)
-  const [cancelling, setCancelling] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const toast = useToast()
+  const [cancelling, setCancelling] = useState<Reservation | null>(null)
 
   const handleCancel = async (id: string) => {
-    setCancelling(id)
     const { error } = await adminCancelReservation(id)
-    setError(error?.message ?? null)
+    if (error) toast(translateError(error.message), 'error')
+    else toast('Rezervace zrušena')
     setCancelling(null)
   }
 
@@ -200,7 +195,6 @@ function AdminReservations() {
       <div className="p-4 border-b border-theme-border">
         <h2 className="font-semibold text-theme-text">Všechny rezervace</h2>
       </div>
-      {error && <p className="p-4 text-red-500 text-sm">{error}</p>}
       {reservations.length === 0 ? (
         <p className="p-4 text-theme-secondary text-sm">Žádné rezervace</p>
       ) : (
@@ -221,9 +215,9 @@ function AdminReservations() {
               <td className="p-3 text-theme-secondary">{r.start_time.slice(0, 5)}–{r.end_time.slice(0, 5)}</td>
               <td className="p-3">
                 <button
-                  onClick={() => handleCancel(r.id)}
-                  disabled={cancelling === r.id}
-                  className="p-2 text-red-500 hover:bg-red-500/10 rounded disabled:opacity-50"
+                  onClick={() => setCancelling(r)}
+                  aria-label={`Zrušit rezervaci: ${r.profile?.display_name || 'Uživatel'}`}
+                  className="p-2 text-danger hover:bg-theme-hover rounded disabled:opacity-50"
                   title="Zrušit rezervaci"
                 >
                   <Trash2 size={16} />
@@ -234,13 +228,23 @@ function AdminReservations() {
           </tbody>
         </table>
       )}
+      {cancelling && (
+        <ConfirmSheet title="Zrušit cizí rezervaci?" confirmLabel="Zrušit rezervaci" onConfirm={() => handleCancel(cancelling.id)} onClose={() => setCancelling(null)}>
+          <p>
+            <strong className="text-theme-text">{cancelling.profile?.display_name || 'Uživatel'}</strong>,{' '}
+            {cancelling.date.split('-').reverse().join('.')} {cancelling.start_time.slice(0, 5)}–{cancelling.end_time.slice(0, 5)}.
+            Zákazník dostane e-mail.
+          </p>
+        </ConfirmSheet>
+      )}
     </div>
   )
 }
 
-function AdminUsers() {
+function AdminUsers({ userId }: { userId: string }) {
+  const toast = useToast()
+  const [deleting, setDeleting] = useState<Profile | null>(null)
   const [users, setUsers] = useState<Profile[]>([])
-  const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
 
   const fetchUsers = useCallback(async () => {
@@ -254,14 +258,14 @@ function AdminUsers() {
 
   const toggleActive = async (user: Profile) => {
     const { error } = await supabase.from('profiles').update({ active: !user.active }).eq('id', user.id)
-    setError(error?.message ?? null)
+    if (error) toast(translateError(error.message), 'error')
     fetchUsers()
   }
 
   const deleteUser = async (user: Profile) => {
-    if (!confirm(`Opravdu smazat uživatele ${user.display_name}?`)) return
     const { error } = await supabase.rpc('admin_delete_user', { p_user_id: user.id })
-    setError(error?.message ?? null)
+    setDeleting(null)
+    if (error) toast(translateError(error.message), 'error')
     fetchUsers()
   }
 
@@ -272,7 +276,6 @@ function AdminUsers() {
       <div className="p-4 border-b border-theme-border">
         <h2 className="font-semibold text-theme-text">Uživatelé</h2>
       </div>
-      {error && <p className="p-4 text-red-500 text-sm">{error}</p>}
       <div className="divide-y divide-theme-border">
         {users.map((user) => (
           <div key={user.id} className="flex items-center gap-3 p-3">
@@ -281,31 +284,36 @@ function AdminUsers() {
                 {user.display_name}
               </span>
               {user.role === 'admin' && (
-                <span className="ml-1 text-xs bg-blue-600/20 text-blue-400 px-1.5 py-0.5 rounded">admin</span>
+                <span className="ml-1 text-xs bg-accent-soft text-accent px-1.5 py-0.5 rounded">admin</span>
               )}
             </div>
             <div className="flex-1 min-w-0 overflow-x-auto text-sm text-theme-secondary">
               <span className="whitespace-nowrap">{user.email}</span>
             </div>
-            <div className="flex-shrink-0 flex gap-1">
+            {user.id !== userId && <div className="flex-shrink-0 flex gap-1">
               <button
                 onClick={() => toggleActive(user)}
-                className={`p-2 rounded ${user.active ? 'text-yellow-500 hover:bg-yellow-500/10' : 'text-green-500 hover:bg-green-500/10'}`}
+                className={`p-2 rounded ${user.active ? 'text-theme-secondary hover:bg-theme-hover' : 'text-accent hover:bg-theme-hover'}`}
                 title={user.active ? 'Deaktivovat' : 'Aktivovat'}
               >
                 {user.active ? <UserX size={16} /> : <UserCheck size={16} />}
               </button>
               <button
-                onClick={() => deleteUser(user)}
-                className="p-2 text-red-500 hover:bg-red-500/10 rounded"
+                onClick={() => setDeleting(user)}
+                className="p-2 text-danger hover:bg-theme-hover rounded"
                 title="Smazat"
               >
                 <Trash2 size={16} />
               </button>
-            </div>
+            </div>}
           </div>
         ))}
       </div>
+      {deleting && (
+        <ConfirmSheet title={`Smazat uživatele ${deleting.display_name}?`} confirmLabel="Smazat uživatele" onConfirm={() => deleteUser(deleting)} onClose={() => setDeleting(null)}>
+          <p>Smaže se jeho účet i všechny rezervace. Nejde to vrátit. Pokud ho chceš jen pozastavit, použij deaktivaci.</p>
+        </ConfirmSheet>
+      )}
     </div>
   )
 }
@@ -390,7 +398,7 @@ function AdminInvites() {
         <button
           onClick={generateInvite}
           disabled={generating}
-          className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
+          className="px-4 py-2 bg-accent text-on-accent rounded hover:opacity-90 disabled:opacity-50"
         >
           {generating ? 'Generuji...' : 'Vygenerovat'}
         </button>
@@ -413,10 +421,10 @@ function AdminInvites() {
               </span>
               <div className="flex-shrink-0 flex gap-1">
                 <button onClick={() => copyLink(t.token)} className="p-2 hover:bg-theme-hover rounded" title="Kopírovat">
-                  {copiedToken === t.token ? <Check size={16} className="text-green-500" /> : <Copy size={16} className="text-theme-secondary" />}
+                  {copiedToken === t.token ? <Check size={16} className="text-accent" /> : <Copy size={16} className="text-theme-secondary" />}
                 </button>
-                <button onClick={() => deleteToken(t.token)} className="p-2 hover:bg-red-500/10 rounded" title="Smazat pozvánku">
-                  <Trash2 size={16} className="text-red-500" />
+                <button onClick={() => deleteToken(t.token)} className="p-2 hover:bg-theme-hover rounded" title="Smazat pozvánku">
+                  <Trash2 size={16} className="text-danger" />
                 </button>
               </div>
             </div>

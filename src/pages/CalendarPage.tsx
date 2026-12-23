@@ -1,138 +1,151 @@
 import { useState } from 'react'
-import { startOfWeek, format, addDays } from 'date-fns'
-import { WeeklyGrid } from '../components/WeeklyGrid'
-import { ThemeSwitcher } from '../components/ThemeSwitcher'
+import { addDays, format, isSameDay, parseISO, startOfWeek } from 'date-fns'
+import { cs } from 'date-fns/locale'
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { BookingSheet } from '../components/BookingSheet'
+import { CancelReservationSheet } from '../components/CancelReservationSheet'
+import { DayStrip, type DayInfo } from '../components/DayStrip'
+import { Timeline } from '../components/Timeline'
+import { useClosures } from '../hooks/useClosures'
+import { useMediaQuery } from '../hooks/useMediaQuery'
+import { useNow } from '../hooks/useNow'
 import { useReservations } from '../hooks/useReservations'
-import { useTheme } from '../hooks/useTheme'
-import type { Profile } from '../types'
+import { useSwipe } from '../hooks/useSwipe'
+import { findFirstFreeStart, getDayStatus, getOccupancy, getStartOptions } from '../lib/calendar'
+import { translateError } from '../lib/errors'
 import type { GymSettings } from '../lib/settings'
-import { LogOut, Settings, Pencil, X } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { useToast } from '../lib/toast'
+import type { Reservation } from '../types'
 
 interface Props {
-  profile: Profile
   userId: string
-  onSignOut: () => void
-  onUpdateName: (name: string) => Promise<{ error: { message: string } | null }>
   settings: GymSettings
 }
 
-export function CalendarPage({ profile, userId, onSignOut, onUpdateName, settings }: Props) {
-  const navigate = useNavigate()
-  const { theme, setTheme } = useTheme()
-  const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }))
-  const weekEnd = addDays(weekStart, 6)
-  const [editingName, setEditingName] = useState(false)
-  const [newName, setNewName] = useState(profile.display_name)
-  const [nameError, setNameError] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
+const toKey = (day: Date) => format(day, 'yyyy-MM-dd')
 
-  const { reservations, createReservation, cancelReservation } = useReservations(
-    format(weekStart, 'yyyy-MM-dd'),
-    format(weekEnd, 'yyyy-MM-dd'),
+export function CalendarPage({ userId, settings }: Props) {
+  const toast = useToast()
+  const now = useNow()
+  const isWide = useMediaQuery('(min-width: 768px)')
+  const [selected, setSelected] = useState(() => new Date())
+  const [booking, setBooking] = useState<{ dateKey: string; start: number } | null>(null)
+  const [cancelling, setCancelling] = useState<Reservation | null>(null)
+
+  const weekStart = startOfWeek(selected, { weekStartsOn: 1 })
+  const { reservations, createReservation, cancelReservation } = useReservations(toKey(weekStart), toKey(addDays(weekStart, 6)))
+  const { closures } = useClosures(toKey(weekStart))
+
+  const reservationsOn = (dateKey: string) => reservations.filter((r) => r.date === dateKey)
+  const days: DayInfo[] = Array.from({ length: 7 }, (_, i) => {
+    const day = addDays(weekStart, i)
+    const dateKey = toKey(day)
+    return {
+      day,
+      dateKey,
+      status: getDayStatus(day, dateKey, now, settings.max_advance_days, closures),
+      occupancy: getOccupancy(reservationsOn(dateKey), settings),
+    }
+  })
+  const visibleDays = isWide ? days : days.filter((d) => isSameDay(d.day, selected))
+
+  const earliestOn = (dateKey: string) =>
+    dateKey === toKey(now) ? now.getHours() * 60 + now.getMinutes() + 1 : 0
+
+  const swipe = useSwipe(
+    () => { if (!isWide) setSelected(addDays(selected, 1)) },
+    () => { if (!isWide) setSelected(addDays(selected, -1)) },
   )
 
-  const handleSaveName = async () => {
-    const trimmed = newName.trim()
-    if (!trimmed) {
-      setNameError('Jméno nesmí být prázdné')
-      return
-    }
-    setSaving(true)
-    const { error } = await onUpdateName(trimmed)
-    if (error) {
-      setNameError(error.message)
-      setSaving(false)
-    } else {
-      window.location.reload()
-    }
+  const openAt = (dateKey: string, minutes: number) => {
+    const starts = getStartOptions(settings, earliestOn(dateKey))
+    if (starts.length === 0) return toast('Dnes už rezervovat nejde')
+    if (minutes < starts[0] && dateKey === toKey(now)) return toast('Tento čas už uplynul')
+    setBooking({ dateKey, start: starts.findLast((s) => s <= minutes) ?? starts[0] })
   }
 
+  const openFirstFree = () => {
+    // Na mobilu začni vybraným dnem, pak zkus ostatní dny týdne.
+    const candidates = [...visibleDays, ...days].filter((d) => d.status.kind === 'open')
+    for (const { dateKey, day } of candidates) {
+      const start = findFirstFreeStart(reservationsOn(dateKey), userId, settings, earliestOn(dateKey))
+      if (start !== null) {
+        setSelected(day)
+        setBooking({ dateKey, start })
+        return
+      }
+    }
+    toast('V tomto týdnu teď není nic volného')
+  }
+
+  const confirmBooking = async (startTime: string, endTime: string) => {
+    const { error } = await createReservation(booking!.dateKey, startTime, endTime)
+    if (error) return translateError(error.message)
+    toast(`Rezervováno: ${format(parseISO(booking!.dateKey), 'EEEEEE d. M.', { locale: cs })} ${startTime}–${endTime}`)
+    setBooking(null)
+    return null
+  }
+
+  const showsToday = days.some((d) => isSameDay(d.day, now)) && (isWide || isSameDay(selected, now))
+  const iconButton = 'size-11 grid place-items-center rounded-full text-theme-secondary hover:bg-theme-hover'
+
   return (
-    <div className="min-h-screen bg-theme-bg">
-      <header className="bg-theme-surface border-b border-theme-border px-4 h-14 sticky top-0 z-40">
-        <div className="max-w-[1600px] mx-auto h-full flex items-center justify-between">
-          <h1 className="text-lg font-bold text-theme-text">Posilovna</h1>
-          <div className="flex items-center gap-2">
-            <ThemeSwitcher theme={theme} setTheme={setTheme} />
-            <button
-              onClick={() => { setEditingName(true); setNewName(profile.display_name); setNameError(null) }}
-              className="flex items-center gap-1 text-sm text-theme-secondary hover:text-theme-text transition-colors"
-              title="Upravit jméno"
-            >
-              <span className="hidden sm:inline">{profile.display_name}</span>
-              <Pencil size={14} />
-            </button>
-            {profile.role === 'admin' && (
-              <button
-                onClick={() => navigate('/admin')}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium transition-colors"
-              >
-                <Settings size={15} />
-                <span className="hidden sm:inline">Admin</span>
-              </button>
-            )}
-            <button
-              onClick={onSignOut}
-              className="p-2 hover:bg-theme-hover rounded text-theme-secondary"
-              title="Odhlásit se"
-            >
-              <LogOut size={18} />
-            </button>
-          </div>
+    <main className="max-w-[1400px] mx-auto px-4">
+      <div className="sticky top-0 z-30 bg-theme-bg pt-3 pb-2 border-b border-theme-border">
+        <div className="flex items-center gap-1 mb-2">
+          <h1 className="text-xl font-bold mr-auto first-letter:uppercase">
+            {isWide
+              ? `${format(weekStart, 'd. M.')} – ${format(addDays(weekStart, 6), 'd. M. yyyy')}`
+              : format(selected, 'LLLL yyyy', { locale: cs })}
+          </h1>
+          {!showsToday && (
+            <button onClick={() => setSelected(new Date())} className="h-11 px-3 rounded-full text-sm font-semibold text-accent hover:bg-theme-hover">Dnes</button>
+          )}
+          <button onClick={() => setSelected(addDays(selected, -7))} aria-label="Předchozí týden" className={iconButton}><ChevronLeft size={20} /></button>
+          <button onClick={() => setSelected(addDays(selected, 7))} aria-label="Další týden" className={iconButton}><ChevronRight size={20} /></button>
+          {isWide && (
+            <button onClick={openFirstFree} className="btn btn-primary ml-2"><Plus size={18} /> Rezervovat</button>
+          )}
         </div>
-      </header>
+        <div className="grid gap-1" style={{ gridTemplateColumns: isWide ? '3rem repeat(7, minmax(0, 1fr))' : 'repeat(7, minmax(0, 1fr))' }}>
+          {isWide && <span />}
+          <DayStrip days={days} now={now} selected={isWide ? undefined : selected} onSelect={isWide ? undefined : setSelected} />
+        </div>
+      </div>
 
-      <main className="max-w-[1600px] mx-auto p-4">
-        <WeeklyGrid
+      <div {...swipe}>
+        <Timeline
+          days={visibleDays}
+          now={now}
           reservations={reservations}
-          currentUserId={userId}
-          onCreateReservation={createReservation}
-          onCancelReservation={cancelReservation}
-          weekStart={weekStart}
-          onWeekChange={setWeekStart}
+          userId={userId}
           settings={settings}
+          onPickTime={openAt}
+          onPickOwn={setCancelling}
         />
-      </main>
+      </div>
 
-      {/* Edit name modal */}
-      {editingName && (
-        <div className="fixed inset-0 bg-[var(--modal-bg)] flex items-center justify-center z-50 p-4">
-          <div className="bg-theme-surface rounded-lg p-6 max-w-sm w-full border border-theme-border">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-theme-text">Změnit jméno</h3>
-              <button onClick={() => setEditingName(false)} className="p-1 hover:bg-theme-hover rounded text-theme-secondary">
-                <X size={20} />
-              </button>
-            </div>
-            <input
-              type="text"
-              value={newName}
-              onChange={(e) => { setNewName(e.target.value); setNameError(null) }}
-              onKeyDown={(e) => e.key === 'Enter' && handleSaveName()}
-              className="w-full border border-theme-border rounded px-3 py-2 bg-theme-surface-alt text-theme-text focus:outline-none focus:ring-2 focus:ring-blue-500 mb-3"
-              autoFocus
-            />
-            {nameError && (
-              <div className="mb-3 p-2 bg-red-100 border border-red-300 text-red-700 text-sm rounded">
-                {nameError}
-              </div>
-            )}
-            <div className="flex gap-3 justify-end">
-              <button onClick={() => setEditingName(false)} className="px-4 py-2 text-theme-secondary hover:bg-theme-hover rounded">
-                Zrušit
-              </button>
-              <button
-                onClick={handleSaveName}
-                disabled={saving}
-                className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
-              >
-                {saving ? 'Ukládám...' : 'Uložit'}
-              </button>
-            </div>
-          </div>
-        </div>
+      {!isWide && (
+        <button onClick={openFirstFree} className="btn btn-primary fixed right-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 rounded-full! shadow-lg">
+          <Plus size={18} /> Rezervovat
+        </button>
       )}
-    </div>
+
+      {booking && (
+        <BookingSheet
+          dateKey={booking.dateKey}
+          initialStart={booking.start}
+          earliest={earliestOn(booking.dateKey)}
+          dayReservations={reservationsOn(booking.dateKey)}
+          userId={userId}
+          settings={settings}
+          onConfirm={confirmBooking}
+          onClose={() => setBooking(null)}
+        />
+      )}
+      {cancelling && (
+        <CancelReservationSheet reservation={cancelling} onCancel={cancelReservation} onClose={() => setCancelling(null)} />
+      )}
+    </main>
   )
 }

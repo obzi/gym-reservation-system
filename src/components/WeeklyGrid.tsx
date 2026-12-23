@@ -1,6 +1,7 @@
 import { useMemo, useState, useCallback } from 'react'
 import { format, addDays, isSameDay } from 'date-fns'
 import { cs } from 'date-fns/locale'
+import { assignColumns } from '../lib/columns'
 import { generateTimeSlots, timeToMinutes } from '../lib/constants'
 import type { Reservation } from '../types'
 import type { GymSettings } from '../hooks/useSettings'
@@ -22,40 +23,6 @@ function getUserColor(userId: string): { bg: string; text: string } {
     bg: `hsl(${hue}, 55%, 75%)`,
     text: `hsl(${hue}, 60%, 20%)`,
   }
-}
-
-function reservationsOverlap(a: Reservation, b: Reservation): boolean {
-  const aStart = timeToMinutes(a.start_time)
-  const aEnd = timeToMinutes(a.end_time)
-  const bStart = timeToMinutes(b.start_time)
-  const bEnd = timeToMinutes(b.end_time)
-  return aStart < bEnd && bStart < aEnd
-}
-
-function assignColumns(dayReservations: Reservation[], maxOverlap: number): Map<string, number> {
-  const sorted = [...dayReservations].sort((a, b) => {
-    const diff = timeToMinutes(a.start_time) - timeToMinutes(b.start_time)
-    return diff !== 0 ? diff : a.user_id.localeCompare(b.user_id)
-  })
-  const columnMap = new Map<string, number>()
-  const columns: Reservation[][] = Array.from({ length: maxOverlap }, () => [])
-
-  for (const res of sorted) {
-    let placed = false
-    for (let col = 0; col < maxOverlap; col++) {
-      const hasConflict = columns[col].some((other) => reservationsOverlap(res, other))
-      if (!hasConflict) {
-        columns[col].push(res)
-        columnMap.set(res.id, col)
-        placed = true
-        break
-      }
-    }
-    if (!placed) {
-      columnMap.set(res.id, 0)
-    }
-  }
-  return columnMap
 }
 
 interface Props {
@@ -89,11 +56,11 @@ export function WeeklyGrid({ reservations, currentUserId, onCreateReservation, o
     for (const r of reservations) {
       if (!map.has(r.date)) {
         const dayRes = reservations.filter((x) => x.date === r.date)
-        map.set(r.date, assignColumns(dayRes, settings.max_overlap))
+        map.set(r.date, assignColumns(dayRes))
       }
     }
     return map
-  }, [reservations, settings.max_overlap])
+  }, [reservations])
 
   const getSlotReservations = (date: Date, time: string): Reservation[] => {
     const dateStr = format(date, 'yyyy-MM-dd')
@@ -110,7 +77,9 @@ export function WeeklyGrid({ reservations, currentUserId, onCreateReservation, o
     const dateStr = format(date, 'yyyy-MM-dd')
     const slotRes = getSlotReservations(date, time)
     const dayColumns = columnAssignments.get(dateStr)
-    const result: (Reservation | null)[] = Array.from({ length: settings.max_overlap }, () => null)
+    // Když admin dodatečně sníží limit, starší rezervace můžou potřebovat víc sloupců.
+    const columnCount = Math.max(settings.max_overlap, ...[...(dayColumns?.values() ?? [])].map((c) => c + 1))
+    const result: (Reservation | null)[] = Array.from({ length: columnCount }, () => null)
     for (const r of slotRes) {
       const col = dayColumns?.get(r.id) ?? 0
       result[col] = r
@@ -242,14 +211,14 @@ export function WeeklyGrid({ reservations, currentUserId, onCreateReservation, o
                         {columns.map((r, idx) => {
                           if (!r) {
                             return (
-                              <div key={`empty-${idx}`} className={`w-1/3 ${idx > 0 ? 'border-l border-white/30' : ''}`} />
+                              <div key={`empty-${idx}`} className={`flex-1 min-w-0 ${idx > 0 ? 'border-l border-white/30' : ''}`} />
                             )
                           }
                           const color = getUserColor(r.user_id)
                           return (
                           <div
                             key={r.id}
-                            className={`w-1/3 flex items-center justify-center truncate px-0.5 text-[11px] leading-tight ${r.user_id === currentUserId ? 'font-bold' : ''} ${idx > 0 ? 'border-l border-white/30' : ''}`}
+                            className={`flex-1 min-w-0 flex items-center justify-center truncate px-0.5 text-[11px] leading-tight ${r.user_id === currentUserId ? 'font-bold' : ''} ${idx > 0 ? 'border-l border-white/30' : ''}`}
                             style={{ backgroundColor: color.bg, color: color.text }}
                           >
                             {r.profile?.display_name || 'Uživatel'}
@@ -420,14 +389,14 @@ function MobileDayView({
                 {columns.map((r, idx) => {
                   if (!r) {
                     return (
-                      <div key={`empty-${idx}`} className={`w-1/3 ${idx > 0 ? 'border-l border-white/30' : ''}`} />
+                      <div key={`empty-${idx}`} className={`flex-1 min-w-0 ${idx > 0 ? 'border-l border-white/30' : ''}`} />
                     )
                   }
                   const color = getUserColor(r.user_id)
                   return (
                   <div
                     key={r.id}
-                    className={`w-1/3 flex items-center justify-center truncate text-xs px-1 ${r.user_id === currentUserId ? 'font-bold' : ''} ${idx > 0 ? 'border-l border-white/30' : ''}`}
+                    className={`flex-1 min-w-0 flex items-center justify-center truncate text-xs px-1 ${r.user_id === currentUserId ? 'font-bold' : ''} ${idx > 0 ? 'border-l border-white/30' : ''}`}
                     style={{ backgroundColor: color.bg, color: color.text }}
                   >
                     {r.profile?.display_name || 'Uživatel'}

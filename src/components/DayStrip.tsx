@@ -1,5 +1,6 @@
 import { format, isSameDay } from 'date-fns'
 import { cs } from 'date-fns/locale'
+import type { ClosedRange } from '../lib/availability'
 import type { DayStatus } from '../lib/calendar'
 
 export interface DayInfo {
@@ -7,6 +8,7 @@ export interface DayInfo {
   dateKey: string
   status: DayStatus
   occupancy: number
+  closedRanges: ClosedRange[]
 }
 
 interface Props {
@@ -17,13 +19,13 @@ interface Props {
   onSelect?: (day: Date) => void
 }
 
-function describe({ day, status, occupancy }: DayInfo): string {
+function describe({ day, status, occupancy, closedRanges }: DayInfo): string {
   const date = format(day, 'EEEE d. MMMM', { locale: cs })
   switch (status.kind) {
     case 'closed': return `${date}, zavřeno`
     case 'locked': return `${date}, rezervace od ${format(status.opensOn, 'd. MMMM', { locale: cs })}`
     case 'past': return `${date}, uplynulý den`
-    case 'open': return `${date}, obsazeno ${Math.round(occupancy * 100)} %`
+    case 'open': return `${date}, obsazeno ${Math.round(occupancy * 100)} %${closedRanges.length > 0 ? ', část dne zavřeno' : ''}`
   }
 }
 

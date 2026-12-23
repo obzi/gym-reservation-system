@@ -43,7 +43,7 @@ export function AdminPage({ userId, settings, onUpdateSettings }: AdminPageProps
         </div>
 
         {tab === 'reservations' && <AdminReservations />}
-        {tab === 'closures' && <AdminClosures />}
+        {tab === 'closures' && <AdminClosures settings={settings} />}
         {tab === 'users' && <AdminUsers userId={userId} />}
         {tab === 'invites' && <AdminInvites />}
         {tab === 'settings' && <AdminSettings settings={settings} onUpdateSettings={onUpdateSettings} />}

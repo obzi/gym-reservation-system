@@ -42,6 +42,13 @@ describe('findConflict', () => {
     expect(findConflict([r('a', '10:00', '10:30'), r('b', '10:30', '11:00')], 'me', '10:00', '11:00', 2)).toBeNull()
   })
 
+  it('pozná zavřený čas, dotyk na hraně nevadí', () => {
+    const closed = [{ start: 720, end: 840, reason: null }]
+    expect(findConflict([], 'me', '11:30', '12:15', 3, closed)).toBe('closed')
+    expect(findConflict([], 'me', '11:00', '12:00', 3, closed)).toBeNull()
+    expect(findConflict([], 'me', '14:00', '15:00', 3, closed)).toBeNull()
+  })
+
   it('pozná překryv s vlastní rezervací', () => {
     expect(findConflict([r('me', '10:30', '11:30')], 'me', '10:00', '11:00', 3)).toBe('own')
   })

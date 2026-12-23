@@ -1,11 +1,17 @@
 import { addDays, differenceInCalendarDays } from 'date-fns'
 import type { Reservation } from '../types'
-import { findConflict } from './availability'
+import { findConflict, type ClosedRange } from './availability'
 import { addMinutesToTime, generateTimeSlots, getDurationOptions, timeToMinutes } from './constants'
 import type { GymSettings } from './settings'
 
-/** Zavřené dny: datum (yyyy-MM-dd) → důvod, pokud ho admin uvedl. */
-export type Closures = ReadonlyMap<string, string | null>
+/** Zavření jednoho dne. Bez časů platí pro celý den. */
+export interface Closure {
+  id: string | null
+  date: string // yyyy-MM-dd
+  startTime: string | null // HH:MM
+  endTime: string | null
+  reason: string | null
+}
 
 export type DayStatus =
   | { kind: 'open' }
@@ -13,12 +19,21 @@ export type DayStatus =
   | { kind: 'closed'; reason: string | null }
   | { kind: 'locked'; opensOn: Date }
 
-export function getDayStatus(day: Date, dateKey: string, now: Date, maxAdvanceDays: number, closures: Closures): DayStatus {
-  if (closures.has(dateKey)) return { kind: 'closed', reason: closures.get(dateKey) ?? null }
+export function getDayStatus(day: Date, dateKey: string, now: Date, maxAdvanceDays: number, closures: Closure[]): DayStatus {
+  const wholeDay = closures.find((c) => c.date === dateKey && c.startTime === null)
+  if (wholeDay) return { kind: 'closed', reason: wholeDay.reason }
   const daysAhead = differenceInCalendarDays(day, now)
   if (daysAhead < 0) return { kind: 'past' }
   if (daysAhead >= maxAdvanceDays) return { kind: 'locked', opensOn: addDays(day, 1 - maxAdvanceDays) }
   return { kind: 'open' }
+}
+
+/** Zavřené části dne. Den zavřený celý řeší getDayStatus. */
+export function getClosedRanges(dateKey: string, closures: Closure[]): ClosedRange[] {
+  return closures.flatMap((c) =>
+    c.date === dateKey && c.startTime !== null && c.endTime !== null
+      ? [{ start: timeToMinutes(c.startTime), end: timeToMinutes(c.endTime), reason: c.reason }]
+      : [])
 }
 
 export const openingMinutes = (s: GymSettings) => s.opening_hour * 60 + s.opening_minute
@@ -46,11 +61,11 @@ export function getStartOptions(settings: GymSettings, earliest: number): number
 
 /** První začátek, na který jde vytvořit nejkratší rezervaci, nebo null. */
 export function findFirstFreeStart(
-  dayReservations: Reservation[], userId: string, settings: GymSettings, earliest: number,
+  dayReservations: Reservation[], userId: string, settings: GymSettings, earliest: number, closedRanges: ClosedRange[],
 ): number | null {
   const shortest = getDurationOptions(settings.min_duration_minutes, settings.max_duration_minutes, settings.slot_minutes)[0]
   return getStartOptions(settings, earliest).find(
-    (start) => findConflict(dayReservations, userId, formatTime(start), formatTime(start + shortest), settings.max_overlap) === null,
+    (start) => findConflict(dayReservations, userId, formatTime(start), formatTime(start + shortest), settings.max_overlap, closedRanges) === null,
   ) ?? null
 }
 

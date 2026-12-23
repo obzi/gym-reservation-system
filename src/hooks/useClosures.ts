@@ -1,18 +1,31 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import type { Closures } from '../lib/calendar'
+import type { Closure } from '../lib/calendar'
 
-/** Zavřené dny od daného data dál. */
+/** Zavřené dny a části dnů od daného data dál. */
 export function useClosures(fromDate: string) {
-  const [closures, setClosures] = useState<Closures>(new Map())
+  const [closures, setClosures] = useState<Closure[]>([])
 
   const refetch = useCallback(async () => {
+    // '*' funguje i před migrací 008, kdy tabulka ještě nemá id ani časy.
     const { data } = await supabase
       .from('gym_closures')
-      .select('date, reason')
+      .select('*')
       .gte('date', fromDate)
       .order('date')
-    if (data) setClosures(new Map(data.map((c) => [c.date as string, c.reason as string | null])))
+    if (data) {
+      setClosures(
+        data
+          .map((c) => ({
+            id: c.id ?? null,
+            date: c.date,
+            startTime: c.start_time?.slice(0, 5) ?? null,
+            endTime: c.end_time?.slice(0, 5) ?? null,
+            reason: c.reason,
+          }))
+          .sort((a, b) => `${a.date}${a.startTime ?? ''}`.localeCompare(`${b.date}${b.startTime ?? ''}`)),
+      )
+    }
   }, [fromDate])
 
   useEffect(() => {

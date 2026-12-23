@@ -3,6 +3,13 @@ import { timeToMinutes } from './constants'
 
 type Interval = Pick<Reservation, 'user_id' | 'start_time' | 'end_time'>
 
+/** Zavřená část dne, minuty od půlnoci. */
+export interface ClosedRange {
+  start: number
+  end: number
+  reason: string | null
+}
+
 /** Zjistí, proč termín nejde rezervovat. Stejná pravidla hlídá i create_reservation v databázi. */
 export function findConflict(
   dayReservations: Interval[],
@@ -10,9 +17,12 @@ export function findConflict(
   startTime: string,
   endTime: string,
   maxOverlap: number,
-): 'own' | 'full' | null {
+  closedRanges: ClosedRange[] = [],
+): 'closed' | 'own' | 'full' | null {
   const start = timeToMinutes(startTime)
   const end = timeToMinutes(endTime)
+  if (closedRanges.some((c) => c.start < end && c.end > start)) return 'closed'
+
   const overlapping = dayReservations
     .map((r) => ({ userId: r.user_id, start: timeToMinutes(r.start_time), end: timeToMinutes(r.end_time) }))
     .filter((r) => r.start < end && r.end > start)

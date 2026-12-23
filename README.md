@@ -64,7 +64,7 @@ npm run lint
 
 - **Kalendář** jako časová osa, týden na počítači a den na mobilu
 - **Moje rezervace** a profil se světlým a tmavým motivem
-- **Zavřené dny**: admin zavře posilovnu, dotčené rezervace se po potvrzení zruší a zákazníci dostanou e-mail
+- **Zavřené dny**: admin zavře posilovnu na celý den nebo na určitý čas, dotčené rezervace se po potvrzení zruší a zákazníci dostanou e-mail
 - **Max 3 osoby** na jeden slot (server-side validace)
 - **Rezervace max 3 dny dopředu** (včetně dnes)
 - **Invite-only registrace** přes admin-generované odkazy

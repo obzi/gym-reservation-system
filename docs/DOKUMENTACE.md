@@ -5,7 +5,7 @@ Webová aplikace, ve které si pozvaní lidé rezervují čas v posilovně s ome
 - **Produkce:** <https://obzi.github.io/gym-reservation-system/>
 - **Návrh nového vzhledu:** [REDESIGN.md](REDESIGN.md)
 
-Popisuje stav databáze po migraci `007_closed_days.sql`.
+Popisuje stav databáze po migraci `008_partial_closures.sql`.
 
 ## Obsah
 
@@ -195,7 +195,7 @@ sequenceDiagram
   participant W as Aplikace
   participant D as Databáze
   actor Z as Zákazníci
-  A->>W: Správa → Zavřené dny: od, do, důvod
+  A->>W: Správa → Zavřené dny: od, do, celý den nebo čas, důvod
   W->>D: admin_close_days
   D->>D: zamkne dny, nikdo nemůže přidat rezervaci
   alt na dny jsou rezervace
@@ -215,6 +215,8 @@ sequenceDiagram
   end
 ```
 
+- Zavřít jde celý den, nebo jen čas od–do. Při více dnech platí čas pro každý z nich.
+- Zavření na čas zruší jen rezervace, které do něj zasahují. Den může mít víc zavřených úseků.
 - Zavřít jde dnešek a budoucnost, najednou nejvýš rok.
 - Při zavření dneška zůstanou rezervace, které už skončily.
 - Otevřením dne se zrušené rezervace neobnoví.
@@ -228,7 +230,7 @@ sequenceDiagram
 | Obnovit heslo | Přihlášení → Zapomenuté heslo → e-mail → odkaz → nové heslo |
 | Přepnout motiv | Profil → Podle systému / Světlý / Tmavý |
 | Zobrazit své termíny | Moje |
-| Zavřít posilovnu | Správa → Zavřené dny → od, do, důvod → Zavřít |
+| Zavřít posilovnu | Správa → Zavřené dny → od, do, celý den nebo čas → Zavřít |
 | Pozvat člověka | Správa → Pozvánky → platnost → Vygenerovat → Kopírovat |
 | Pozastavit uživatele | Správa → Uživatelé → ikona postavy s křížkem |
 | Změnit kapacitu nebo otevírací dobu | Správa → Nastavení → Uložit |
@@ -262,7 +264,7 @@ Závazně je kontroluje databázová funkce `create_reservation`. Klient je kont
 Neměnná pravidla:
 
 - Uživatel musí být aktivní.
-- Den nesmí být zavřený.
+- Den ani čas rezervace nesmí být zavřený.
 - Rezervace nesmí začínat v minulosti. „Dnes“ se počítá v pražském čase.
 - Začátek i konec musí ležet na hranici slotu, počítáno od otevření.
 - Vlastní rezervace se nesmí překrývat, navazovat na sebe můžou.
@@ -357,7 +359,10 @@ erDiagram
     timestamptz created_at
   }
   GYM_CLOSURES {
-    date date PK
+    uuid id PK
+    date date
+    time start_time "prázdné = celý den"
+    time end_time
     text reason
     uuid created_by FK
     timestamptz created_at
@@ -390,7 +395,7 @@ Smazání profilu smaže i jeho rezervace. Pozvánky zůstanou, jen bez autora.
 | `admin_delete_user` | admin | smaže profil i účet |
 | `handle_new_user` | trigger | založí profil po registraci |
 | `protect_profile_columns` | trigger | uživatel si smí měnit jen jméno |
-| `reject_reservation_on_closed_day` | trigger | odmítne rezervaci na zavřený den |
+| `reject_reservation_on_closed_day` | trigger | odmítne rezervaci na zavřený den nebo čas |
 | `is_admin` | ostatní funkce | ověření role |
 | `send_cancellation_email` | ostatní funkce | předá e-mail Edge Function |
 
@@ -418,7 +423,7 @@ gantt
 
 Dřív se každá rezervace řadila zvlášť. Druhá Vojtěchova rezervace proto ve 12:45 přeskočila do sloupce, který uvolnil Jakub. Po pauze začíná člověk znovu v prvním volném sloupci.
 
-Zelený blok je moje rezervace, šedý cizí. Proužek pod číslem dne ukazuje, jaká část kapacity je obsazená. Zavřený den je šrafovaný.
+Zelený blok je moje rezervace, šedý cizí. Proužek pod číslem dne ukazuje, jaká část kapacity je obsazená. Zavřený den nebo čas je šrafovaný.
 
 ## 8. Mapa kódu
 

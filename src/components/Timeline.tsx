@@ -46,7 +46,7 @@ export function Timeline({ days, now, reservations, userId, settings, onPickTime
         ))}
       </div>
 
-      {days.map(({ day, dateKey, status }) => {
+      {days.map(({ day, dateKey, status, closedRanges }) => {
         const dayReservations = reservations.filter((r) => r.date === dateKey)
         const columns = assignColumns(dayReservations)
         const columnCount = Math.max(settings.max_overlap, ...[...columns.values()].map((c) => c + 1))
@@ -72,6 +72,26 @@ export function Timeline({ days, now, reservations, userId, settings, onPickTime
             {pastUntil > opening && (
               <div className="absolute inset-x-0 top-0 bg-theme-text/5" style={{ height: top(pastUntil) }} />
             )}
+
+            {status.kind !== 'closed' && closedRanges.map((c) => {
+              const start = Math.max(opening, c.start)
+              const end = Math.min(closing, c.end)
+              if (start >= end) return null
+              return (
+                <div
+                  key={c.start}
+                  onClick={(e) => e.stopPropagation()}
+                  className="closed-day absolute inset-x-0 grid place-items-center overflow-hidden cursor-default"
+                  style={{ top: top(start), height: top(end) - top(start) }}
+                >
+                  <div className="max-w-full rounded-lg bg-theme-surface border border-theme-border px-2 text-center text-[13px] leading-[18px]">
+                    <span className="font-semibold text-danger">Zavřeno</span>{' '}
+                    <span className="tabular-nums whitespace-nowrap">{formatTime(c.start)}–{formatTime(c.end)}</span>
+                    {c.reason && end - start >= 45 && <div className="truncate text-theme-secondary">{c.reason}</div>}
+                  </div>
+                </div>
+              )
+            })}
 
             {dayReservations.map((r) => {
               const start = timeToMinutes(r.start_time)

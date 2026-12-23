@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { format, parseISO } from 'date-fns'
 import { cs } from 'date-fns/locale'
 import { Minus, Plus } from 'lucide-react'
-import { findConflict } from '../lib/availability'
+import { findConflict, type ClosedRange } from '../lib/availability'
 import { closingMinutes, formatDuration, formatTime, getStartOptions } from '../lib/calendar'
 import { getDurationOptions, timeToMinutes } from '../lib/constants'
 import type { GymSettings } from '../lib/settings'
@@ -17,13 +17,14 @@ interface Props {
   /** První minuta dne, která ještě neuplynula. */
   earliest: number
   dayReservations: Reservation[]
+  closedRanges: ClosedRange[]
   userId: string
   settings: GymSettings
   onConfirm: (startTime: string, endTime: string) => Promise<string | null>
   onClose: () => void
 }
 
-export function BookingSheet({ dateKey, initialStart, earliest, dayReservations, userId, settings, onConfirm, onClose }: Props) {
+export function BookingSheet({ dateKey, initialStart, earliest, dayReservations, closedRanges, userId, settings, onConfirm, onClose }: Props) {
   const [start, setStart] = useState(initialStart)
   const [wantedDuration, setWantedDuration] = useState(PREFERRED_DURATION)
   const [submitting, setSubmitting] = useState(false)
@@ -38,7 +39,7 @@ export function BookingSheet({ dateKey, initialStart, earliest, dayReservations,
       minutes,
       problem:
         start + minutes > closingMinutes(settings) ? 'closing' as const
-        : findConflict(dayReservations, userId, formatTime(start), formatTime(start + minutes), settings.max_overlap),
+        : findConflict(dayReservations, userId, formatTime(start), formatTime(start + minutes), settings.max_overlap, closedRanges),
     }))
   const available = durations.filter((d) => d.problem === null).map((d) => d.minutes)
   // Nejdelší volná délka, která nepřesáhne tu zvolenou.
@@ -49,6 +50,7 @@ export function BookingSheet({ dateKey, initialStart, earliest, dayReservations,
     own: 'v tu dobu už máš jinou rezervaci',
     full: `je plno (max ${settings.max_overlap} osob)`,
     closing: 'posilovna zavírá',
+    closed: 'posilovna má v tu dobu zavřeno',
   }
 
   const end = duration === undefined ? null : start + duration

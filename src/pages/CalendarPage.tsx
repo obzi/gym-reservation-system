@@ -11,7 +11,7 @@ import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useNow } from '../hooks/useNow'
 import { useReservations } from '../hooks/useReservations'
 import { useSwipe } from '../hooks/useSwipe'
-import { findFirstFreeStart, getDayStatus, getOccupancy, getStartOptions } from '../lib/calendar'
+import { findFirstFreeStart, getClosedRanges, getDayStatus, getOccupancy, getStartOptions } from '../lib/calendar'
 import { translateError } from '../lib/errors'
 import type { GymSettings } from '../lib/settings'
 import { useToast } from '../lib/toast'
@@ -45,6 +45,7 @@ export function CalendarPage({ userId, settings }: Props) {
       dateKey,
       status: getDayStatus(day, dateKey, now, settings.max_advance_days, closures),
       occupancy: getOccupancy(reservationsOn(dateKey), settings),
+      closedRanges: getClosedRanges(dateKey, closures),
     }
   })
   const visibleDays = isWide ? days : days.filter((d) => isSameDay(d.day, selected))
@@ -67,8 +68,8 @@ export function CalendarPage({ userId, settings }: Props) {
   const openFirstFree = () => {
     // Na mobilu začni vybraným dnem, pak zkus ostatní dny týdne.
     const candidates = [...visibleDays, ...days].filter((d) => d.status.kind === 'open')
-    for (const { dateKey, day } of candidates) {
-      const start = findFirstFreeStart(reservationsOn(dateKey), userId, settings, earliestOn(dateKey))
+    for (const { dateKey, day, closedRanges } of candidates) {
+      const start = findFirstFreeStart(reservationsOn(dateKey), userId, settings, earliestOn(dateKey), closedRanges)
       if (start !== null) {
         setSelected(day)
         setBooking({ dateKey, start })
@@ -137,6 +138,7 @@ export function CalendarPage({ userId, settings }: Props) {
           initialStart={booking.start}
           earliest={earliestOn(booking.dateKey)}
           dayReservations={reservationsOn(booking.dateKey)}
+          closedRanges={getClosedRanges(booking.dateKey, closures)}
           userId={userId}
           settings={settings}
           onConfirm={confirmBooking}

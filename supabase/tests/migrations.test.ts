@@ -236,4 +236,51 @@ describe('zavřené dny', () => {
     await expect(t.as(JAKUB, `insert into public.gym_closures (date) values ('2099-01-01')`)).rejects.toThrow()
     expect(await count('public.gym_closures')).toBe(1)
   })
+
+  describe('na část dne', () => {
+    const closeTime = async (from: number, to: number, start: string | null, end: string | null, confirmed: string[] = []) => {
+      const [row] = await t.as<{ r: CloseResult }>(
+        ADMIN,
+        `select public.admin_close_days(${day(from)}, ${day(to)}, 'Úklid', $1, $2, $3) as r`,
+        [confirmed, start, end],
+      )
+      return row.r
+    }
+
+    it('odmítne jen rezervace, které do zavřeného času zasahují', async () => {
+      await closeTime(1, 1, '12:00', '14:00')
+      await expect(t.reserve(JAKUB, '11:30', '12:15', 1)).rejects.toThrow('zavřená od 12:00 do 14:00')
+      await expect(t.reserve(JAKUB, '12:30', '13:00', 1)).rejects.toThrow(/zavřená/)
+      expect(await t.reserve(JAKUB, '11:00', '12:00', 1)).toBeNull()
+      expect(await t.reserve(JAKUB, '14:00', '15:00', 1)).toBeNull()
+    })
+
+    it('zruší po potvrzení jen dotčené rezervace', async () => {
+      await setUpEmails()
+      await t.reserve(JAKUB, '11:00', '12:00', 1)
+      await t.reserve(VOJTECH, '11:30', '12:30', 1)
+      const first = await closeTime(1, 1, '12:00', '14:00')
+      expect(first.reservations).toHaveLength(1)
+      expect(await count('public.gym_closures')).toBe(0)
+
+      const result = await closeTime(1, 1, '12:00', '14:00', first.reservations!.map((r) => r.id))
+      expect(result).toEqual({ needs_confirmation: false, cancelled: 1, customers: 1, emails: 1 })
+      const { rows } = await t.db.query('select user_id from public.reservations')
+      expect(rows).toEqual([{ user_id: JAKUB }])
+    })
+
+    it('den může mít víc úseků, zavření celého dne je nahradí', async () => {
+      await closeTime(1, 1, '08:00', '09:00')
+      await closeTime(1, 1, '12:00', '14:00')
+      expect(await count('public.gym_closures')).toBe(2)
+      await close(ADMIN, 1, 1)
+      expect(await count('public.gym_closures')).toBe(1)
+      await expect(closeTime(1, 1, '08:00', '09:00')).rejects.toThrow(/zavřený celý/)
+    })
+
+    it('odmítne neplatný čas', async () => {
+      await expect(closeTime(1, 1, '14:00', '12:00')).rejects.toThrow(/Neplatný čas/)
+      await expect(closeTime(1, 1, '14:00', null)).rejects.toThrow(/Neplatný čas/)
+    })
+  })
 })

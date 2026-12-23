@@ -8,6 +8,7 @@ beforeAll(async () => { t = await createDatabase() }, 60_000)
 beforeEach(async () => {
   await t.db.exec(`
     delete from public.reservations;
+    delete from public.gym_closures;
     delete from net.requests;
     delete from vault.decrypted_secrets;
     update public.profiles set active = true;
@@ -108,18 +109,23 @@ describe('oprávnění', () => {
     const id = await firstReservationId()
     await expect(t.as(who, 'select public.admin_cancel_reservation($1)', [id])).rejects.toThrow()
     await expect(t.as(who, 'select public.admin_delete_user($1)', [JAKUB])).rejects.toThrow()
+    await expect(t.as(who, `select public.send_cancellation_email('{}')`)).rejects.toThrow()
     expect(await count('public.reservations')).toBe(1)
   })
 })
 
 describe('admin', () => {
   it('zruší cizí rezervaci a odešle upozornění', async () => {
-    await t.db.exec(`insert into vault.decrypted_secrets values ('project_url', 'https://x.test'), ('service_role_key', 'k')`)
+    await t.db.exec(`insert into vault.decrypted_secrets values ('project_url', 'https://x.test'), ('notify_secret', 'k')`)
     await t.reserve(JAKUB, '10:00', '11:00')
     await t.as(ADMIN, 'select public.admin_cancel_reservation($1)', [await firstReservationId()])
     expect(await count('public.reservations')).toBe(0)
-    const { rows } = await t.db.query<{ url: string }>('select url from net.requests')
-    expect(rows).toEqual([{ url: 'https://x.test/functions/v1/notify-cancellation' }])
+    const { rows } = await t.db.query('select url, headers, body from net.requests')
+    expect(rows).toMatchObject([{
+      url: 'https://x.test/functions/v1/notify-cancellation',
+      headers: { Authorization: 'Bearer k' },
+      body: { email: `${JAKUB}@example.com`, start_time: '10:00:00', end_time: '11:00:00' },
+    }])
   })
 
   it('zruší rezervaci i bez nastavených e-mailů', async () => {
@@ -140,5 +146,94 @@ describe('admin', () => {
     await expect(t.as(ADMIN, 'update public.gym_settings set slot_minutes = 0')).rejects.toThrow()
     await expect(t.as(ADMIN, 'update public.gym_settings set closing_hour = 5')).rejects.toThrow()
     await t.as(ADMIN, 'update public.gym_settings set max_overlap = 5')
+  })
+})
+
+describe('zavřené dny', () => {
+  type CloseResult = {
+    needs_confirmation: boolean
+    reservations?: { id: string; display_name: string }[]
+    cancelled?: number
+    customers?: number
+    emails?: number
+  }
+  const day = (offset: number) => `(now() at time zone 'Europe/Prague')::date + ${offset}`
+  const close = async (who: string | null, from: number, to: number, reason: string | null = null, confirmed: string[] = []) => {
+    const [row] = await t.as<{ r: CloseResult }>(
+      who, `select public.admin_close_days(${day(from)}, ${day(to)}, $1, $2) as r`, [reason, confirmed],
+    )
+    return row.r
+  }
+  const setUpEmails = () =>
+    t.db.exec(`insert into vault.decrypted_secrets values ('project_url', 'https://x.test'), ('notify_secret', 'k')`)
+
+  it('na zavřený den nejde rezervovat, po otevření zase ano', async () => {
+    expect(await close(ADMIN, 1, 1)).toEqual({ needs_confirmation: false, cancelled: 0, customers: 0, emails: 0 })
+    await expect(t.reserve(JAKUB, '10:00', '11:00', 1)).rejects.toThrow(/zavřená/)
+    expect(await t.reserve(JAKUB, '10:00', '11:00', 2)).toBeNull()
+
+    await t.as(ADMIN, `delete from public.gym_closures where date = ${day(1)}`)
+    expect(await t.reserve(JAKUB, '10:00', '11:00', 1)).toBeNull()
+  })
+
+  it('bez potvrzení jen vypíše dotčené rezervace a nic nezmění', async () => {
+    await setUpEmails()
+    await t.reserve(VOJTECH, '10:00', '11:00', 1)
+    const result = await close(ADMIN, 1, 2)
+    expect(result.needs_confirmation).toBe(true)
+    expect(result.reservations).toMatchObject([{ display_name: 'Vojtěch' }])
+    expect(await count('public.reservations')).toBe(1)
+    expect(await count('public.gym_closures')).toBe(0)
+    expect(await count('net.requests')).toBe(0)
+  })
+
+  it('po potvrzení smaže rezervace a pošle každému jeden e-mail s důvodem', async () => {
+    await setUpEmails()
+    await t.reserve(JAKUB, '10:00', '11:00', 1)
+    await t.reserve(JAKUB, '10:00', '11:00', 2)
+    await t.reserve(VOJTECH, '10:00', '11:00', 1)
+    const ids = (await close(ADMIN, 1, 2)).reservations!.map((r) => r.id)
+
+    expect(await close(ADMIN, 1, 2, 'Malování', ids)).toEqual({ needs_confirmation: false, cancelled: 3, customers: 2, emails: 2 })
+    expect(await count('public.reservations')).toBe(0)
+    expect(await count('public.gym_closures')).toBe(2)
+
+    const { rows } = await t.db.query<{ body: { kind: string; email: string; reason: string; reservations: unknown[] } }>(
+      `select body from net.requests order by body->>'email'`,
+    )
+    expect(rows.map((r) => [r.body.kind, r.body.email, r.body.reason, r.body.reservations.length])).toEqual([
+      ['closed', `${JAKUB}@example.com`, 'Malování', 2],
+      ['closed', `${VOJTECH}@example.com`, 'Malování', 1],
+    ])
+  })
+
+  it('zeptá se znovu, když mezitím přibyla rezervace', async () => {
+    await t.reserve(JAKUB, '10:00', '11:00', 1)
+    const ids = (await close(ADMIN, 1, 1)).reservations!.map((r) => r.id)
+    await t.reserve(VOJTECH, '10:00', '11:00', 1)
+    const second = await close(ADMIN, 1, 1, null, ids)
+    expect(second.needs_confirmation).toBe(true)
+    expect(second.reservations).toHaveLength(2)
+    expect(await count('public.reservations')).toBe(2)
+  })
+
+  it('bez nastavených e-mailů zavře a přizná, že nic neodešlo', async () => {
+    await t.reserve(JAKUB, '10:00', '11:00', 1)
+    const ids = (await close(ADMIN, 1, 1)).reservations!.map((r) => r.id)
+    expect(await close(ADMIN, 1, 1, null, ids)).toMatchObject({ cancelled: 1, customers: 1, emails: 0 })
+  })
+
+  it('odmítne minulost a obrácený rozsah', async () => {
+    await expect(close(ADMIN, -1, 1)).rejects.toThrow(/minulosti/)
+    await expect(close(ADMIN, 2, 1)).rejects.toThrow(/Neplatný rozsah/)
+  })
+
+  it('zavřít ani otevřít den nemůže nikdo jiný než admin', async () => {
+    await expect(close(JAKUB, 1, 1)).rejects.toThrow()
+    await expect(close(null, 1, 1)).rejects.toThrow()
+    await close(ADMIN, 1, 1)
+    await t.as(JAKUB, 'delete from public.gym_closures')
+    await expect(t.as(JAKUB, `insert into public.gym_closures (date) values ('2099-01-01')`)).rejects.toThrow()
+    expect(await count('public.gym_closures')).toBe(1)
   })
 })

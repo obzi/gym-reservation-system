@@ -1,10 +1,5 @@
 -- Zpřísnění oprávnění a opravy create_reservation.
---
--- PŘED spuštěním ulož do Supabase Vault údaje pro e-mailové notifikace
--- (bez nich rušení rezervací funguje, jen se neodešle e-mail):
---
---   select vault.create_secret('https://<PROJECT_REF>.supabase.co', 'project_url');
---   select vault.create_secret('<SERVICE_ROLE_KEY>', 'service_role_key');
+-- Spusť hned po ní i 007_closed_days.sql, která nastavuje e-mailové notifikace.
 
 -- ---------------------------------------------------------------
 -- Role

@@ -332,8 +332,8 @@ $$;
 
 alter publication supabase_realtime add table public.reservations;
 
--- Potom spusť i supabase/migrations/005_health_check.sql a 006_hardening.sql.
--- Migrace 006 nahradí funkce výše a klíč pro notifikace čte z Vaultu.
+-- Potom spusť i supabase/migrations/005 až 007.
+-- Nahradí funkce výše a notifikace nastaví přes Vault.
 
 
 -- =============================================================

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { AuthCard, AuthError } from '../components/AuthCard'
 import { translateError } from '../lib/errors'
 
@@ -114,6 +115,10 @@ export function LoginPage({ onSignIn, onResetPassword }: Props) {
 
           <div className="text-center text-sm text-theme-secondary">
             Nemáte účet? Požádejte správce o pozvánku.
+          </div>
+
+          <div className="text-center text-sm">
+            <Link to="/instalace" className="text-accent hover:underline">Přidat aplikaci do telefonu</Link>
           </div>
         </form>
       )}

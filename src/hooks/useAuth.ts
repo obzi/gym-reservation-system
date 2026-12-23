@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import type { User } from '@supabase/supabase-js'
+import { appUrl } from '../lib/app-url'
 import { supabase } from '../lib/supabase'
 import type { Profile } from '../types'
 
@@ -74,7 +75,7 @@ export function useAuth() {
 
   const resetPassword = async (email: string) => {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/gym-reservation-system/`,
+      redirectTo: appUrl(),
     })
     return { error }
   }

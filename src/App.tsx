@@ -3,8 +3,10 @@ import { AppShell } from './components/AppShell'
 import { ToastProvider } from './components/ToastProvider'
 import { useAuth } from './hooks/useAuth'
 import { useSettings } from './hooks/useSettings'
+import { BASE_PATH } from './lib/app-url'
 import { AdminPage } from './pages/AdminPage'
 import { CalendarPage } from './pages/CalendarPage'
+import { InstallPage } from './pages/InstallPage'
 import { LoginPage } from './pages/LoginPage'
 import { MyReservationsPage } from './pages/MyReservationsPage'
 import { ProfilePage } from './pages/ProfilePage'
@@ -28,7 +30,7 @@ export default function App() {
   }
 
   return (
-    <BrowserRouter basename="/gym-reservation-system">
+    <BrowserRouter basename={BASE_PATH || '/'}>
       <ToastProvider>
         {user && profile ? (
           <Routes>
@@ -40,12 +42,14 @@ export default function App() {
                 <Route path="admin" element={<AdminPage userId={user.id} settings={settings} onUpdateSettings={updateSettings} />} />
               )}
             </Route>
+            <Route path="instalace" element={<InstallPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         ) : (
           <Routes>
             <Route index element={<LoginPage onSignIn={signIn} onResetPassword={resetPassword} />} />
             <Route path="register" element={<RegisterPage onSignUp={signUp} />} />
+            <Route path="instalace" element={<InstallPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         )}

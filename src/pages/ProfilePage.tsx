@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Download, LogOut } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useTheme, type Theme } from '../hooks/useTheme'
-import { isInstalled, isIos, useInstallPrompt } from '../lib/install'
+import { isInstalled } from '../lib/install'
 import { translateError } from '../lib/errors'
 import { useToast } from '../lib/toast'
 import type { Profile } from '../types'
@@ -21,7 +22,6 @@ interface Props {
 
 export function ProfilePage({ profile, email, onUpdateName, onSignOut }: Props) {
   const toast = useToast()
-  const install = useInstallPrompt()
   const { theme, setTheme } = useTheme()
   const [name, setName] = useState(profile.display_name)
   const [saving, setSaving] = useState(false)
@@ -65,12 +65,8 @@ export function ProfilePage({ profile, email, onUpdateName, onSignOut }: Props) 
         </div>
       </fieldset>
 
-      {install ? (
-        <button onClick={install} className="btn btn-quiet w-full"><Download size={18} /> Přidat na plochu</button>
-      ) : isIos() && !isInstalled() && (
-        <p className="text-sm text-theme-secondary">
-          <strong className="text-theme-text">Aplikace na ploše:</strong> v prohlížeči klepni na Sdílet a vyber Přidat na plochu.
-        </p>
+      {!isInstalled() && (
+        <Link to="/instalace" className="btn btn-quiet w-full"><Download size={18} /> Přidat do telefonu</Link>
       )}
 
       <button onClick={onSignOut} className="btn btn-quiet w-full"><LogOut size={18} /> Odhlásit se</button>

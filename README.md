@@ -66,6 +66,19 @@ npm run lint
 2. Push do `main` branche automaticky spustí deploy přes GitHub Actions
 3. V Settings > Pages nastavte Source na `gh-pages` branch
 
+## Deploy na Cloudflare Pages
+
+Cloudflare sestaví aplikaci z GitHubu po každém pushi do `main`. Aplikace pozná Cloudflare podle proměnné `CF_PAGES` a běží na kořenu domény.
+
+| Nastavení | Hodnota |
+|---|---|
+| Framework preset | None |
+| Build command | `npm run lint && npm test && npm run build` |
+| Build output directory | `dist` |
+| Proměnné | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` |
+
+Novou adresu je potřeba přidat i v Supabase: Authentication > URL Configuration (Site URL a Redirect URLs).
+
 ## Funkce
 
 - **Kalendář** jako časová osa, týden na počítači a den na mobilu

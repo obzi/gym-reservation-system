@@ -233,7 +233,7 @@ sequenceDiagram
 | Přepnout motiv | Profil → Podle systému / Světlý / Tmavý |
 | Zobrazit své termíny | Moje |
 | Zopakovat minulou rezervaci | Moje → Rezervovat znovu → den → Rezervovat |
-| Přidat aplikaci na plochu | Profil → Přidat na plochu (iPhone: Sdílet → Přidat na plochu) |
+| Přidat aplikaci na plochu | Profil → Přidat do telefonu, návod je na `/instalace` i bez přihlášení |
 | Najít uživatele nebo rezervaci | Správa → Uživatelé nebo Rezervace → hledání |
 | Zavřít posilovnu | Správa → Zavřené dny → od, do, celý den nebo čas → Zavřít |
 | Pozvat člověka | Správa → Pozvánky → platnost → Vytvořit → Kopírovat |
@@ -453,6 +453,7 @@ src/
     columns.ts             řazení do sloupců
     availability.ts        kontrola kapacity a vlastního překryvu
     calendar.ts            stav dne, volné začátky, obsazenost
+    app-url.ts             adresa, na které aplikace běží
     install.ts             přidání na plochu telefonu
     search.ts              hledání bez diakritiky
     errors.ts              české znění chyb Supabase
@@ -486,6 +487,8 @@ Testy migrací nahrazují části Supabase (Auth, Vault, `pg_net`) zjednodušen�
 ## 10. Provoz
 
 **Nasazení klienta:** push do `main` sestaví aplikaci a publikuje ji do větve `gh-pages`. Databáze a Edge Function se tím **nenasazují**.
+
+Stejný kód jde nasadit i na Cloudflare Pages, nastavení je v [README](../README.md).
 
 **Nasazení databáze:** nové soubory z `supabase/migrations` spusť v pořadí v SQL Editoru. E-maily potřebují ve Vaultu `project_url` a `notify_secret`, postup je v hlavičce migrace 007.
 

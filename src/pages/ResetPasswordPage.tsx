@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { AuthCard, AuthError } from '../components/AuthCard'
+import { appUrl } from '../lib/app-url'
 import { MIN_PASSWORD_LENGTH } from '../lib/constants'
 import { translateError } from '../lib/errors'
 
@@ -41,7 +42,7 @@ export function ResetPasswordPage({ onUpdatePassword }: Props) {
     return (
       <AuthCard title="Heslo změněno">
         <p className="text-theme-secondary mb-4">Vaše heslo bylo úspěšně změněno.</p>
-        <a href="/gym-reservation-system/" className="text-accent hover:underline">
+        <a href={appUrl()} className="text-accent hover:underline">
           Pokračovat do aplikace
         </a>
       </AuthCard>

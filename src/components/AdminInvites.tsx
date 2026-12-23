@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { format } from 'date-fns'
 import { Check, Copy, Trash2 } from 'lucide-react'
+import { appUrl } from '../lib/app-url'
 import { translateError } from '../lib/errors'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../lib/toast'
@@ -11,7 +12,7 @@ const VALIDITY = [
   { hours: 168, label: '7 dní' },
 ]
 
-const linkFor = (token: string) => `${window.location.origin}/gym-reservation-system/register?token=${token}`
+const linkFor = (token: string) => appUrl(`/register?token=${token}`)
 
 export function AdminInvites() {
   const toast = useToast()

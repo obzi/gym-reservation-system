@@ -9,6 +9,8 @@ import type { Reservation } from '../types'
 import type { DayInfo } from './DayStrip'
 
 const PX_PER_MINUTE = 4 / 3 // nejkratší 15min rezervace má 20 px
+const NAME_LINE = 18
+const TIME_LINE = 16
 
 interface Props {
   days: DayInfo[]
@@ -98,6 +100,9 @@ export function Timeline({ days, now, reservations, userId, settings, onPickTime
               const end = timeToMinutes(r.end_time)
               const own = r.user_id === userId
               const height = (end - start) * PX_PER_MINUTE - 2
+              const padded = height > 40
+              // V úzkém sloupci se čas zalomí za začátkem; ukaž jen řádky, které se vejdou celé.
+              const timeLines = Math.floor((height - (padded ? 8 : 0) - NAME_LINE) / TIME_LINE)
               const name = r.profile?.display_name || 'Uživatel'
               const isOver = status.kind === 'past' || (isToday && end <= nowMinutes)
               const time = `${formatTime(start)}–${formatTime(end)}`
@@ -107,11 +112,15 @@ export function Timeline({ days, now, reservations, userId, settings, onPickTime
                 left: `calc(${((columns.get(r.id) ?? 0) / columnCount) * 100}% + 2px)`,
                 width: `calc(${100 / columnCount}% - 4px)`,
               }
-              const className = `absolute rounded-lg px-1.5 text-left text-[13px] leading-[18px] overflow-hidden ${height > 30 ? 'py-1' : ''} ${isOver ? 'opacity-60' : ''}`
+              const className = `absolute rounded-lg px-1.5 text-left text-[13px] leading-[18px] overflow-hidden ${padded ? 'py-1' : ''} ${isOver ? 'opacity-60' : ''}`
               const content = (
                 <>
                   <span className="block truncate font-semibold">{name}</span>
-                  {height > 40 && <span className="block truncate tabular-nums opacity-80">–{formatTime(end)}</span>}
+                  {timeLines > 0 && (
+                    <span className="block overflow-hidden text-xs leading-4 tabular-nums opacity-80" style={{ maxHeight: timeLines * TIME_LINE }}>
+                      {formatTime(start)}<wbr />–{formatTime(end)}
+                    </span>
+                  )}
                 </>
               )
               return own && !isOver ? (

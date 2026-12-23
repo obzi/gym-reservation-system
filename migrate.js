@@ -2,11 +2,11 @@
 // Migrační script: starý Supabase → nový Supabase
 // Spustit: node migrate.js
 
-const OLD_URL = 'https://nqfyyotcjianufkydrrj.supabase.co';
-const OLD_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5xZnl5b3RjamlhbnVma3lkcnJqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3NTEyNjUwNSwiZXhwIjoyMDkwNzAyNTA1fQ.hcMB40zzKRy0Rq82hY3fACThJLAFg01nizPK2a8LYos';
-
-const NEW_URL = 'https://xyhfactasqgfbtmglgsu.supabase.co';
-const NEW_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh5aGZhY3Rhc3FnZmJ0bWdsZ3N1Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3OTM3NDMzNiwiZXhwIjoyMDk0OTUwMzM2fQ.JsPJvc0WRmeyc32L0hfITEYGd-AwfX-eiD_h6XMEYMA';
+const { OLD_URL, OLD_KEY, NEW_URL, NEW_KEY, NEW_ANON_KEY } = process.env;
+if (!OLD_URL || !OLD_KEY || !NEW_URL || !NEW_KEY || !NEW_ANON_KEY) {
+  console.error('Nastav proměnné OLD_URL, OLD_KEY, NEW_URL, NEW_KEY (service_role) a NEW_ANON_KEY.');
+  process.exit(1);
+}
 
 const headers = (key, extra = {}) => ({
   'Authorization': `Bearer ${key}`,
@@ -160,7 +160,7 @@ async function importData({ users, profiles, reservations, inviteTokens, gymSett
       await neo('/auth/v1/recover', 'POST', {
         email: user.email,
         gotrue_meta_security: {}
-      }, { 'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh5aGZhY3Rhc3FnZmJ0bWdsZ3N1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkzNzQzMzYsImV4cCI6MjA5NDk1MDMzNn0.9_wNAOT-3GivjJ9667Ivx5NAYqS6FxE_JGYlxvw3XMw' });
+      }, { 'apikey': NEW_ANON_KEY });
       sent++;
     } catch (e) {
       log(`  WARN: reset ${user.email}: ${e.message}`);

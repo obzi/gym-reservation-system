@@ -293,7 +293,7 @@ begin
     url := 'https://xyhfactasqgfbtmglgsu.supabase.co/functions/v1/notify-cancellation',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
-      'Authorization', 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh5aGZhY3Rhc3FnZmJ0bWdsZ3N1Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3OTM3NDMzNiwiZXhwIjoyMDk0OTUwMzM2fQ.JsPJvc0WRmeyc32L0hfITEYGd-AwfX-eiD_h6XMEYMA'
+      'Authorization', 'Bearer <SERVICE_ROLE_KEY>'
     ),
     body := jsonb_build_object(
       'email', v_reservation.email,
@@ -332,7 +332,8 @@ $$;
 
 alter publication supabase_realtime add table public.reservations;
 
--- URL a service_role_key jsou hardcoded přímo ve funkci admin_cancel_reservation výše.
+-- Potom spusť i supabase/migrations/005_health_check.sql a 006_hardening.sql.
+-- Migrace 006 nahradí funkce výše a klíč pro notifikace čte z Vaultu.
 
 
 -- =============================================================

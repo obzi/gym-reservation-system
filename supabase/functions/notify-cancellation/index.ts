@@ -1,27 +1,23 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import nodemailer from "npm:nodemailer@6"
+import { renderCancellationEmail, type CancellationPayload } from "./email.ts"
 
 const GMAIL_USER = Deno.env.get('GMAIL_USER')
 const GMAIL_APP_PASSWORD = Deno.env.get('GMAIL_APP_PASSWORD')
-
-interface CancellationPayload {
-  email: string
-  display_name: string
-  date: string
-  start_time: string
-  end_time: string
-}
+const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') {
     return new Response('Method not allowed', { status: 405 })
   }
 
+  // Volat smí jen databáze. Samotné ověření JWT by pustilo i veřejný anon klíč.
+  if (!SERVICE_ROLE_KEY || req.headers.get('Authorization') !== `Bearer ${SERVICE_ROLE_KEY}`) {
+    return new Response('Forbidden', { status: 403 })
+  }
+
   try {
     const payload: CancellationPayload = await req.json()
-    const { email, display_name, date, start_time, end_time } = payload
-
-    const formattedDate = date.split('-').reverse().join('.')
 
     if (!GMAIL_USER || !GMAIL_APP_PASSWORD) {
       console.error('Gmail credentials not configured')
@@ -40,18 +36,9 @@ Deno.serve(async (req) => {
 
     await transporter.sendMail({
       from: `"Posilovna Dub" <${GMAIL_USER}>`,
-      to: email,
+      to: payload.email,
       subject: 'Vaše rezervace byla zrušena',
-      html: `
-        <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;">
-          <h2 style="color:#1e293b;">🏋️ Posilovna Dub</h2>
-          <p>Dobrý den, ${display_name},</p>
-          <p>Vaše rezervace byla zrušena správcem.</p>
-          <p><strong>Datum:</strong> ${formattedDate}</p>
-          <p><strong>Čas:</strong> ${start_time} – ${end_time}</p>
-          <p style="color:#64748b;font-size:13px;">Pokud máte dotazy, kontaktujte správce posilovny.</p>
-        </div>
-      `,
+      html: renderCancellationEmail(payload),
     })
 
     return new Response(JSON.stringify({ ok: true }), {

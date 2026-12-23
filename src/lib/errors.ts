@@ -6,7 +6,7 @@ const TRANSLATIONS: [RegExp, string][] = [
   [/different from the old password/i, 'Nové heslo se musí lišit od původního'],
   [/password/i, 'Heslo nesplňuje požadavky, zvol delší nebo složitější'],
   [/rate limit|for security purposes/i, 'Příliš mnoho pokusů, zkus to za chvíli'],
-  [/failed to fetch|networkerror|load failed/i, 'Nepodařilo se spojit se serverem, zkontroluj připojení'],
+  [/failed to fetch|networkerror|load failed|timed? ?out|abort/i, 'Nepodařilo se spojit se serverem, zkontroluj připojení'],
   [/could not find the (function|table)/i, 'Databáze ještě nemá potřebnou aktualizaci'],
 ]
 

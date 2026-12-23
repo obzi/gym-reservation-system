@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppShell } from './components/AppShell'
+import { LoadingScreen } from './components/LoadingScreen'
 import { ToastProvider } from './components/ToastProvider'
 import { useAuth } from './hooks/useAuth'
 import { useSettings } from './hooks/useSettings'
@@ -14,15 +15,11 @@ import { RegisterPage } from './pages/RegisterPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
 
 export default function App() {
-  const { user, profile, loading, signIn, signUp, signOut, resetPassword, updatePassword, updateDisplayName, isAdmin, isRecovery } = useAuth()
-  const { settings, loading: settingsLoading, updateSettings } = useSettings(user?.id)
+  const { user, profile, loading, failed, signIn, signUp, signOut, resetPassword, updatePassword, updateDisplayName, isAdmin, isRecovery } = useAuth()
+  const { settings, loading: settingsLoading, failed: settingsFailed, updateSettings } = useSettings(user?.id)
 
   if (loading || settingsLoading) {
-    return (
-      <div className="min-h-dvh flex items-center justify-center bg-theme-bg">
-        <div className="text-theme-secondary">Načítám...</div>
-      </div>
-    )
+    return <LoadingScreen failed={failed || settingsFailed} />
   }
 
   if (isRecovery && user) {

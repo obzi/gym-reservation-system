@@ -36,3 +36,6 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./dist
+          # Telefon může mít až 10 minut starou stránku, která hledá starší soubory.
+          # Bez nich by po nasazení zůstala prázdná obrazovka.
+          keep_files: true

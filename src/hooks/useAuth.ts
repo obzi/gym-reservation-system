@@ -1,6 +1,7 @@
-import { useState, useEffect, useCallback } from 'react'
-import type { User } from '@supabase/supabase-js'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { isAuthRetryableFetchError, type User } from '@supabase/supabase-js'
 import { appUrl } from '../lib/app-url'
+import { isOutage, withRetry } from '../lib/retry'
 import { supabase } from '../lib/supabase'
 import type { Profile } from '../types'
 
@@ -10,28 +11,40 @@ export function useAuth() {
   const [sessionLoading, setSessionLoading] = useState(true)
   // Pro koho už doběhlo načtení profilu – do té doby nevíme, jestli je to admin.
   const [profileLoadedFor, setProfileLoadedFor] = useState<string | null>(null)
+  // Spojení selhalo dřív, než víme, kdo je přihlášený. Neznamená to odhlášení.
+  const [failed, setFailed] = useState(false)
+  const latestRequest = useRef(0)
   const [isRecovery, setIsRecovery] = useState(false)
 
   const fetchProfile = useCallback(async (userId: string) => {
-    const { data } = await supabase
+    const request = ++latestRequest.current
+    const response = await withRetry(() => supabase
       .from('profiles')
       .select('id, display_name, role, active')
       .eq('id', userId)
-      .single()
-    setProfile(data)
+      .single())
+    if (request !== latestRequest.current) return
+    // Při výpadku nech dosavadní profil, jinak by se ukázalo přihlášení přihlášenému.
+    if (isOutage(response)) return setFailed(true)
+    setFailed(false)
+    setProfile(response.data)
     setProfileLoadedFor(userId)
   }, [])
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    supabase.auth.getSession().then(({ data: { session }, error }) => {
+      if (isAuthRetryableFetchError(error)) return setFailed(true)
       setUser(session?.user ?? null)
       if (session?.user) {
         fetchProfile(session.user.id)
       }
       setSessionLoading(false)
-    })
+    }).catch(() => setFailed(true))
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      // Úvodní stav řeší getSession, tady by výpadek vypadal jako odhlášení.
+      if (event === 'INITIAL_SESSION') return
+      setSessionLoading(false)
       setUser(session?.user ?? null)
       if (event === 'PASSWORD_RECOVERY') {
         setIsRecovery(true)
@@ -39,6 +52,8 @@ export function useAuth() {
       if (session?.user) {
         fetchProfile(session.user.id)
       } else {
+        latestRequest.current++
+        setFailed(false)
         setProfile(null)
         setProfileLoadedFor(null)
       }
@@ -48,8 +63,12 @@ export function useAuth() {
   }, [fetchProfile])
 
   const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
-    return { error }
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email, password })
+      return { error }
+    } catch {
+      return { error: { message: 'Přihlášení se nepovedlo, zkus to znovu' } }
+    }
   }
 
   const signUp = async (email: string, password: string, displayName: string, token: string) => {
@@ -102,5 +121,5 @@ export function useAuth() {
 
   const loading = sessionLoading || (user !== null && profileLoadedFor !== user.id)
 
-  return { user, profile, loading, signIn, signUp, signOut, resetPassword, updatePassword, updateDisplayName, isAdmin: profile?.role === 'admin', isRecovery }
+  return { user, profile, loading, failed: loading && failed, signIn, signUp, signOut, resetPassword, updatePassword, updateDisplayName, isAdmin: profile?.role === 'admin', isRecovery }
 }

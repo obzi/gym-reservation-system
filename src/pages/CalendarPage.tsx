@@ -36,6 +36,12 @@ export function CalendarPage({ userId, settings }: Props) {
   const { reservations, createReservation, cancelReservation } = useReservations(toKey(weekStart), toKey(addDays(weekStart, 6)))
   const { closures } = useClosures(toKey(weekStart))
 
+  // Nejbližší vlastní rezervace může být i v jiném týdnu, než je zobrazený.
+  const upcoming = useReservations(toKey(now), toKey(addDays(now, settings.max_advance_days)))
+  const nearest = upcoming.reservations.find(
+    (r) => r.user_id === userId && `${r.date} ${r.end_time.slice(0, 5)}` > format(now, 'yyyy-MM-dd HH:mm'),
+  )
+
   const reservationsOn = (dateKey: string) => reservations.filter((r) => r.date === dateKey)
   const days: DayInfo[] = Array.from({ length: 7 }, (_, i) => {
     const day = addDays(weekStart, i)
@@ -82,9 +88,16 @@ export function CalendarPage({ userId, settings }: Props) {
   const confirmBooking = async (startTime: string, endTime: string) => {
     const { error } = await createReservation(booking!.dateKey, startTime, endTime)
     if (error) return translateError(error.message)
+    upcoming.refetch()
     toast(`Rezervováno: ${format(parseISO(booking!.dateKey), 'EEEEEE d. M.', { locale: cs })} ${startTime}–${endTime}`)
     setBooking(null)
     return null
+  }
+
+  const cancelOwn = async (id: string) => {
+    const result = await cancelReservation(id)
+    if (!result.error) upcoming.refetch()
+    return result
   }
 
   const showsToday = days.some((d) => isSameDay(d.day, now)) && (isWide || isSameDay(selected, now))
@@ -112,6 +125,18 @@ export function CalendarPage({ userId, settings }: Props) {
           {isWide && <span />}
           <DayStrip days={days} now={now} selected={isWide ? undefined : selected} onSelect={isWide ? undefined : setSelected} />
         </div>
+        {nearest && (
+          <button
+            onClick={() => setSelected(parseISO(nearest.date))}
+            className="mt-2 w-full min-h-11 rounded-xl bg-accent-soft px-4 py-2 text-left text-sm"
+          >
+            <span className="text-theme-secondary">Tvoje nejbližší: </span>
+            <strong className="tabular-nums">
+              {nearest.date === toKey(now) ? 'dnes' : format(parseISO(nearest.date), 'EEEEEE d. M.', { locale: cs })}{' '}
+              {nearest.start_time.slice(0, 5)}–{nearest.end_time.slice(0, 5)}
+            </strong>
+          </button>
+        )}
       </div>
 
       <div {...swipe}>
@@ -146,7 +171,7 @@ export function CalendarPage({ userId, settings }: Props) {
         />
       )}
       {cancelling && (
-        <CancelReservationSheet reservation={cancelling} onCancel={cancelReservation} onClose={() => setCancelling(null)} />
+        <CancelReservationSheet reservation={cancelling} onCancel={cancelOwn} onClose={() => setCancelling(null)} />
       )}
     </main>
   )

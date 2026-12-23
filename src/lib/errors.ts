@@ -1,6 +1,7 @@
 const TRANSLATIONS: [RegExp, string][] = [
   [/invalid login credentials/i, 'Nesprávný e-mail nebo heslo'],
   [/email not confirmed/i, 'E-mail ještě není potvrzený'],
+  [/database error saving new user/i, 'Účet se nepodařilo vytvořit, pozvánka nejspíš vypršela'],
   [/already registered/i, 'Tento e-mail už je zaregistrovaný'],
   [/different from the old password/i, 'Nové heslo se musí lišit od původního'],
   [/password/i, 'Heslo nesplňuje požadavky, zvol delší nebo složitější'],

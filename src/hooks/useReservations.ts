@@ -1,9 +1,11 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useId, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 import type { Reservation } from '../types'
 
 export function useReservations(startDate: string, endDate: string) {
   const [reservations, setReservations] = useState<Reservation[]>([])
+  // Na jedné obrazovce může být hook vícekrát, každý potřebuje vlastní kanál.
+  const channelId = useId()
   const latestRequest = useRef(0)
 
   const fetchReservations = useCallback(async () => {
@@ -31,7 +33,7 @@ export function useReservations(startDate: string, endDate: string) {
     fetchReservations()
 
     const channel = supabase
-      .channel('reservations-changes')
+      .channel(`reservations-changes-${channelId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'reservations' }, () => {
         fetchReservations()
       })
@@ -40,7 +42,7 @@ export function useReservations(startDate: string, endDate: string) {
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [fetchReservations])
+  }, [fetchReservations, channelId])
 
   const createReservation = async (date: string, startTime: string, endTime: string) => {
     const { data, error } = await supabase.rpc('create_reservation', {
@@ -73,5 +75,5 @@ export function useReservations(startDate: string, endDate: string) {
     return { error }
   }
 
-  return { reservations, createReservation, cancelReservation, adminCancelReservation }
+  return { reservations, refetch: fetchReservations, createReservation, cancelReservation, adminCancelReservation }
 }

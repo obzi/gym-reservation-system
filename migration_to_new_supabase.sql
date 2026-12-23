@@ -332,7 +332,7 @@ $$;
 
 alter publication supabase_realtime add table public.reservations;
 
--- Potom spusť i supabase/migrations/005 až 009.
+-- Potom spusť i supabase/migrations/005 až 011.
 -- Nahradí funkce výše a notifikace nastaví přes Vault.
 
 

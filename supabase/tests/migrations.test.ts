@@ -114,6 +114,71 @@ describe('oprávnění', () => {
   })
 })
 
+describe('registrace', () => {
+  const NEW = '00000000-0000-0000-0000-0000000000ff'
+  const createInvite = async (validFor: string) =>
+    (await t.db.query<{ token: string }>(
+      'insert into public.invite_tokens (expires_at) values (now() + $1::interval) returning token', [validFor],
+    )).rows[0].token
+  const signUp = (meta: object) =>
+    t.db.query('insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)', [NEW, 'novy@example.com', meta])
+
+  beforeEach(async () => {
+    await t.db.query('delete from auth.users where id = $1', [NEW])
+    await t.db.exec('delete from public.invite_tokens')
+  })
+
+  it('s platnou pozvánkou vytvoří běžného uživatele', async () => {
+    await signUp({ display_name: ' Nový ', role: 'admin', invite_token: await createInvite('1 hour') })
+    const { rows } = await t.db.query('select display_name, role from public.profiles where id = $1', [NEW])
+    expect(rows).toEqual([{ display_name: 'Nový', role: 'user' }])
+    await t.db.query('delete from auth.users where id = $1', [NEW])
+  })
+
+  it('bez pozvánky, s vymyšlenou nebo prošlou účet nevznikne', async () => {
+    const expired = await createInvite('-1 hour')
+    for (const meta of [{}, { invite_token: 'nesmysl' }, { invite_token: NEW }, { invite_token: expired }]) {
+      await expect(signUp(meta)).rejects.toThrow(/platnou pozvánku/)
+    }
+    expect((await t.db.query('select 1 from auth.users where id = $1', [NEW])).rows).toHaveLength(0)
+  })
+
+  it('pozvánku jde ověřit, ale nejde vypsat', async () => {
+    const valid = await createInvite('1 hour')
+    const expired = await createInvite('-1 hour')
+    const check = async (token: string) =>
+      (await t.as<{ r: boolean }>(null, 'select public.check_invite($1) as r', [token]))[0].r
+    expect(await check(valid)).toBe(true)
+    expect(await check(expired)).toBe(false)
+    await expect(t.as(null, 'select * from public.invite_tokens')).rejects.toThrow(/permission denied/)
+    expect(await t.as(JAKUB, 'select * from public.invite_tokens')).toHaveLength(0)
+    expect(await t.as(ADMIN, 'select * from public.invite_tokens')).toHaveLength(2)
+  })
+})
+
+describe('soukromí', () => {
+  it('e-maily ostatních vidí jen admin', async () => {
+    await expect(t.as(JAKUB, 'select email from public.profiles')).rejects.toThrow(/permission denied/)
+    await expect(t.as(JAKUB, 'select * from public.admin_list_users()')).rejects.toThrow(/pouze admin/)
+    expect(await t.as(JAKUB, 'select id, display_name, role, active from public.profiles')).not.toHaveLength(0)
+    expect(await t.as(ADMIN, 'select email from public.admin_list_users()')).toContainEqual({ email: `${JAKUB}@example.com` })
+  })
+
+  it.each(['profiles', 'reservations', 'invite_tokens', 'gym_settings', 'gym_closures'])('nepřihlášený nepřečte %s', async (table) => {
+    await expect(t.as(null, `select * from public.${table}`)).rejects.toThrow(/permission denied/)
+  })
+
+  it('nepřihlášený přečte health_check, který udržuje projekt aktivní', async () => {
+    expect(await t.as(null, 'select * from public.health_check')).toHaveLength(1)
+  })
+
+  it('jméno nesmí být prázdné ani příliš dlouhé', async () => {
+    const rename = (name: string) => t.as(JAKUB, 'update public.profiles set display_name = $1 where id = $2', [name, JAKUB])
+    await expect(rename('  ')).rejects.toThrow()
+    await expect(rename('x'.repeat(41))).rejects.toThrow()
+  })
+})
+
 describe('admin', () => {
   it('zruší cizí rezervaci a odešle upozornění', async () => {
     await t.db.exec(`insert into vault.decrypted_secrets values ('project_url', 'https://x.test'), ('notify_secret', 'k')`)
@@ -135,6 +200,7 @@ describe('admin', () => {
   })
 
   it('smaže i uživatele, který vytvořil pozvánku', async () => {
+    await t.db.exec('delete from public.invite_tokens')
     await t.db.query(`insert into public.invite_tokens (expires_at, created_by) values (now(), $1)`, [MATYAS])
     await t.as(ADMIN, 'select public.admin_delete_user($1)', [MATYAS])
     const { rows } = await t.db.query('select 1 from auth.users where id = $1', [MATYAS])

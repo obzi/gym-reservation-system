@@ -37,11 +37,14 @@ export async function createDatabase() {
   for (const file of readdirSync(MIGRATIONS_DIR).filter((f) => f !== '009_enable_pg_net.sql').sort()) {
     await db.exec(readFileSync(join(MIGRATIONS_DIR, file), 'utf8'))
   }
+  const { rows: [invite] } = await db.query<{ token: string }>(
+    `insert into public.invite_tokens (expires_at) values (now() + interval '1 day') returning token`)
   for (const [id, name] of [[ADMIN, 'Admin'], [JAKUB, 'Jakub'], [VOJTECH, 'Vojtěch'], [GIESL, 'Giesl'], [MATYAS, 'Matyas']]) {
     await db.query('insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)', [
-      id, `${id}@example.com`, { display_name: name },
+      id, `${id}@example.com`, { display_name: name, invite_token: invite.token },
     ])
   }
+  await db.exec('delete from public.invite_tokens')
   // Stejný postup jako v README: první admin se nastavuje ručně v SQL Editoru.
   await db.query(`update public.profiles set role = 'admin' where id = $1`, [ADMIN])
 

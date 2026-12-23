@@ -1,3 +1,6 @@
+/** Platí pro nová hesla. Dřívější kratší hesla fungují dál. */
+export const MIN_PASSWORD_LENGTH = 8
+
 export function generateTimeSlots(openingHour: number, openingMinute: number, closingHour: number, closingMinute: number, slotMinutes: number): string[] {
   const slots: string[] = []
   if (slotMinutes <= 0) return slots

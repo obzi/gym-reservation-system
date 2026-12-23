@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { findConflict } from './availability'
 import { addMinutesToTime, generateTimeSlots, getDurationOptions } from './constants'
+import { matchesSearch } from './search'
 import { DEFAULT_SETTINGS, validateSettings } from './settings'
 
 describe('časové sloty', () => {
@@ -68,5 +69,14 @@ describe('validateSettings', () => {
     const result = validateSettings({ ...DEFAULT_SETTINGS, ...change })
     if (expected) expect(result).toMatch(expected)
     else expect(result).toBeNull()
+  })
+})
+
+describe('matchesSearch', () => {
+  it('nehledí na diakritiku ani velikost písmen', () => {
+    expect(matchesSearch(' vojtech', 'Vojtěch')).toBe(true)
+    expect(matchesSearch('ŠEDÝ', 'Jan', 'sedy@example.com')).toBe(true)
+    expect(matchesSearch('', 'Kdokoli')).toBe(true)
+    expect(matchesSearch('Petr', 'Pavel')).toBe(false)
   })
 })

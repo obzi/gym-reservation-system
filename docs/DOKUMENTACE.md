@@ -5,7 +5,7 @@ Webová aplikace, ve které si pozvaní lidé rezervují čas v posilovně s ome
 - **Produkce:** <https://obzi.github.io/gym-reservation-system/>
 - **Návrh nového vzhledu:** [REDESIGN.md](REDESIGN.md)
 
-Popisuje stav databáze po migraci `009_enable_pg_net.sql`.
+Popisuje stav databáze po migraci `011_restrict_access.sql`.
 
 ## Obsah
 
@@ -135,21 +135,23 @@ sequenceDiagram
   actor N as Nový člověk
   participant W as Aplikace
   participant S as Supabase
-  A->>W: Správa → Pozvánky → Vygenerovat (24 h, 48 h, 7 dní)
+  A->>W: Správa → Pozvánky → Vytvořit (24 h, 48 h, 7 dní)
   W->>S: uloží token s platností
   A->>N: pošle zkopírovaný odkaz
   N->>W: otevře odkaz, vyplní jméno, e-mail a heslo
-  W->>S: je token platný?
+  W->>S: check_invite: je token platný?
   alt vypršel nebo neexistuje
     W-->>N: Pozvánka vypršela, kontaktuj správce
   else platí
-    W->>S: vytvoří účet
-    S->>S: trigger založí profil s rolí user
+    W->>S: vytvoří účet, přiloží token
+    S->>S: trigger token znovu ověří a založí profil s rolí user
     W-->>N: přihlášený uživatel vidí kalendář
   end
 ```
 
 Pozvánka se použitím nespotřebuje, do vypršení se přes ni může registrovat víc lidí.
+
+Platnost hlídá databáze, bez pozvánky účet nevznikne ani přímým voláním API. Platí to i pro ruční přidání v Supabase (Authentication → Users): místo něj použij pozvánku.
 
 ### Vytvoření rezervace
 
@@ -230,8 +232,11 @@ sequenceDiagram
 | Obnovit heslo | Přihlášení → Zapomenuté heslo → e-mail → odkaz → nové heslo |
 | Přepnout motiv | Profil → Podle systému / Světlý / Tmavý |
 | Zobrazit své termíny | Moje |
+| Zopakovat minulou rezervaci | Moje → Rezervovat znovu → den → Rezervovat |
+| Přidat aplikaci na plochu | Profil → Přidat na plochu (iPhone: Sdílet → Přidat na plochu) |
+| Najít uživatele nebo rezervaci | Správa → Uživatelé nebo Rezervace → hledání |
 | Zavřít posilovnu | Správa → Zavřené dny → od, do, celý den nebo čas → Zavřít |
-| Pozvat člověka | Správa → Pozvánky → platnost → Vygenerovat → Kopírovat |
+| Pozvat člověka | Správa → Pozvánky → platnost → Vytvořit → Kopírovat |
 | Pozastavit uživatele | Správa → Uživatelé → ikona postavy s křížkem |
 | Změnit kapacitu nebo otevírací dobu | Správa → Nastavení → Uložit |
 
@@ -393,11 +398,15 @@ Smazání profilu smaže i jeho rezervace. Pozvánky zůstanou, jen bez autora.
 | `admin_cancel_reservation` | admin | zruší rezervaci a pošle e-mail |
 | `admin_close_days` | admin | zavře dny, zruší rezervace a pošle e-maily |
 | `admin_delete_user` | admin | smaže profil i účet |
-| `handle_new_user` | trigger | založí profil po registraci |
+| `admin_list_users` | admin | seznam uživatelů včetně e-mailů |
+| `check_invite` | kdokoli | ověří jednu pozvánku |
+| `handle_new_user` | trigger | ověří pozvánku a založí profil |
 | `protect_profile_columns` | trigger | uživatel si smí měnit jen jméno |
 | `reject_reservation_on_closed_day` | trigger | odmítne rezervaci na zavřený den nebo čas |
 | `is_admin` | ostatní funkce | ověření role |
 | `send_cancellation_email` | ostatní funkce | předá e-mail Edge Function |
+
+**Kdo co vidí:** přihlášený vidí jména a rezervace všech, e-maily jen svůj. E-maily ostatních a pozvánky vidí pouze admin. Nepřihlášený nepřečte nic kromě `health_check`.
 
 ## 7. Kalendář a řazení do sloupců
 
@@ -436,13 +445,16 @@ src/
     DayStrip.tsx           pruh dní se stavem a obsazeností
     Timeline.tsx           časová osa s bloky, den i týden
     BookingSheet.tsx       výběr začátku a délky
-    AdminClosures.tsx      zavřené dny
+    Admin*.tsx             jednotlivé záložky správy
+    AuthCard.tsx           karta pro přihlášení a registraci
     Sheet, ConfirmSheet    panel a potvrzení nevratné akce
   hooks/                   práce se Supabase, motiv, přejetí prstem
   lib/
     columns.ts             řazení do sloupců
     availability.ts        kontrola kapacity a vlastního překryvu
     calendar.ts            stav dne, volné začátky, obsazenost
+    install.ts             přidání na plochu telefonu
+    search.ts              hledání bez diakritiky
     errors.ts              české znění chyb Supabase
     settings.ts            výchozí nastavení a jeho kontrola
     constants.ts           výpočty s časem
@@ -466,7 +478,7 @@ npm run build   # včetně kontroly typů
 | `src/lib/columns.test.ts` | stálé sloupce, žádné překrytí, nejmenší možný počet sloupců |
 | `src/lib/calendar.test.ts` | zavřené a zamčené dny, volné začátky |
 | `src/lib/lib.test.ts` | sloty, délky, kapacita, kontrola nastavení |
-| `supabase/tests/migrations.test.ts` | pravidla rezervací, zavřené dny a oprávnění proti skutečnému PostgreSQL (PGlite) |
+| `supabase/tests/migrations.test.ts` | pravidla rezervací, zavřené dny, registrace a oprávnění proti skutečnému PostgreSQL (PGlite) |
 | `supabase/tests/email.test.ts` | obsah e-mailu |
 
 Testy migrací nahrazují části Supabase (Auth, Vault, `pg_net`) zjednodušenými verzemi. Komponenty a souběh dvou požadavků automaticky pokryté nejsou.

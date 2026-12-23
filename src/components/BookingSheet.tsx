@@ -20,13 +20,17 @@ interface Props {
   closedRanges: ClosedRange[]
   userId: string
   settings: GymSettings
+  initialDuration?: number
+  /** Dny, mezi kterými jde přepínat. */
+  dayOptions?: string[]
+  onDayChange?: (dateKey: string) => void
   onConfirm: (startTime: string, endTime: string) => Promise<string | null>
   onClose: () => void
 }
 
-export function BookingSheet({ dateKey, initialStart, earliest, dayReservations, closedRanges, userId, settings, onConfirm, onClose }: Props) {
+export function BookingSheet({ dateKey, initialStart, earliest, dayReservations, closedRanges, userId, settings, initialDuration = PREFERRED_DURATION, dayOptions = [], onDayChange, onConfirm, onClose }: Props) {
   const [start, setStart] = useState(initialStart)
-  const [wantedDuration, setWantedDuration] = useState(PREFERRED_DURATION)
+  const [wantedDuration, setWantedDuration] = useState(initialDuration)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -77,6 +81,23 @@ export function BookingSheet({ dateKey, initialStart, earliest, dayReservations,
 
   return (
     <Sheet title={format(parseISO(dateKey), 'EEEE d. MMMM', { locale: cs })} onClose={onClose}>
+      {dayOptions.length > 1 && (
+        <>
+          <div className="text-sm text-theme-secondary mb-1.5">Den</div>
+          <div className="flex flex-wrap gap-2 mb-4">
+            {dayOptions.map((option) => (
+              <button
+                key={option}
+                onClick={() => onDayChange?.(option)}
+                aria-pressed={option === dateKey}
+                className={`min-h-11 px-4 rounded-xl border text-sm font-semibold tabular-nums ${option === dateKey ? 'bg-accent text-on-accent border-accent' : 'border-theme-border'}`}
+              >
+                {format(parseISO(option), 'EEEEEE d. M.', { locale: cs })}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       <div className="text-sm text-theme-secondary mb-1.5">Začátek</div>
       <div className="flex items-center justify-between rounded-xl border border-theme-border bg-theme-bg mb-4">
         <button onClick={() => changeStart(previousStart)} disabled={previousStart === undefined} aria-label="Dřív" className={stepClass}><Minus size={20} /></button>

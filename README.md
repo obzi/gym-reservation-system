@@ -24,7 +24,13 @@ Webová aplikace pro rezervaci posilovny. Invite-only systém s týdenním kalen
 
 ### Vytvoření prvního admin uživatele
 
-Po registraci prvního uživatele ho ručně nastavte jako admina:
+Registrace vyžaduje pozvánku. První si vytvořte v SQL Editoru a otevřete `<adresa aplikace>/register?token=<token>`:
+
+```sql
+INSERT INTO invite_tokens (expires_at) VALUES (now() + interval '1 day') RETURNING token;
+```
+
+Po registraci uživatele nastavte jako admina:
 
 ```sql
 UPDATE profiles SET role = 'admin' WHERE email = 'vas@email.cz';
@@ -67,7 +73,8 @@ npm run lint
 - **Zavřené dny**: admin zavře posilovnu na celý den nebo na určitý čas, dotčené rezervace se po potvrzení zruší a zákazníci dostanou e-mail
 - **Max 3 osoby** na jeden slot (server-side validace)
 - **Rezervace max 3 dny dopředu** (včetně dnes)
-- **Invite-only registrace** přes admin-generované odkazy
+- **Invite-only registrace** přes admin-generované odkazy, hlídá ji databáze
+- **Přidání na plochu** telefonu jako aplikace
 - **Admin panel**: správa uživatelů, rezervací a pozvánek
 - **Email notifikace** při zrušení rezervace adminem
 - **Realtime aktualizace** přes Supabase Realtime

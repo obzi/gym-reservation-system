@@ -14,7 +14,7 @@ export function useAuth() {
   const fetchProfile = useCallback(async (userId: string) => {
     const { data } = await supabase
       .from('profiles')
-      .select('*')
+      .select('id, display_name, role, active')
       .eq('id', userId)
       .single()
     setProfile(data)
@@ -52,22 +52,16 @@ export function useAuth() {
   }
 
   const signUp = async (email: string, password: string, displayName: string, token: string) => {
-    const { data: tokenData, error: tokenError } = await supabase
-      .from('invite_tokens')
-      .select('*')
-      .eq('token', token)
-      .gte('expires_at', new Date().toISOString())
-      .single()
-
-    if (tokenError || !tokenData) {
-      return { error: { message: 'Pozvánka vypršela, kontaktuj správce' } }
-    }
+    // Rozhoduje databáze při vytvoření účtu, tady jde jen o srozumitelnou hlášku.
+    const { data: valid, error: inviteError } = await supabase.rpc('check_invite', { p_token: token })
+    if (inviteError && inviteError.code !== '22P02') return { error: inviteError }
+    if (!valid) return { error: { message: 'Pozvánka vypršela, kontaktuj správce' } }
 
     const { error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        data: { display_name: displayName },
+        data: { display_name: displayName, invite_token: token },
       },
     })
     return { error }

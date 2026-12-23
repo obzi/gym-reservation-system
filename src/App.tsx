@@ -35,7 +35,7 @@ export default function App() {
             <Route element={<AppShell isAdmin={isAdmin} />}>
               <Route index element={<CalendarPage userId={user.id} settings={settings} />} />
               <Route path="moje" element={<MyReservationsPage userId={user.id} settings={settings} />} />
-              <Route path="profil" element={<ProfilePage profile={profile} onUpdateName={updateDisplayName} onSignOut={signOut} />} />
+              <Route path="profil" element={<ProfilePage profile={profile} email={user.email ?? ''} onUpdateName={updateDisplayName} onSignOut={signOut} />} />
               {isAdmin && (
                 <Route path="admin" element={<AdminPage userId={user.id} settings={settings} onUpdateSettings={updateSettings} />} />
               )}

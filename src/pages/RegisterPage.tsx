@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { useSearchParams, Link, useNavigate } from 'react-router-dom'
+import { AuthCard, AuthError } from '../components/AuthCard'
+import { MIN_PASSWORD_LENGTH } from '../lib/constants'
 import { translateError } from '../lib/errors'
 
 interface Props {
@@ -20,13 +22,10 @@ export function RegisterPage({ onSignUp }: Props) {
 
   if (!token) {
     return (
-      <div className="min-h-dvh flex items-center justify-center bg-theme-bg px-4">
-        <div className="bg-theme-surface p-8 rounded-2xl border border-theme-border w-full max-w-sm text-center">
-          <h1 className="text-xl font-bold mb-4 text-theme-text">Neplatný odkaz</h1>
-          <p className="text-theme-secondary mb-4">Pozvánka vypršela, kontaktuj správce</p>
-          <Link to="/" className="text-accent hover:underline">Přihlásit se</Link>
-        </div>
-      </div>
+      <AuthCard title="Neplatný odkaz">
+        <p className="text-theme-secondary mb-4">Pozvánka vypršela, kontaktuj správce</p>
+        <Link to="/" className="text-accent hover:underline">Přihlásit se</Link>
+      </AuthCard>
     )
   }
 
@@ -35,8 +34,8 @@ export function RegisterPage({ onSignUp }: Props) {
     setError(null)
     setLoading(true)
 
-    if (password.length < 6) {
-      setError('Heslo musí mít alespoň 6 znaků')
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setError(`Heslo musí mít alespoň ${MIN_PASSWORD_LENGTH} znaků`)
       setLoading(false)
       return
     }
@@ -52,79 +51,80 @@ export function RegisterPage({ onSignUp }: Props) {
 
   if (success) {
     return (
-      <div className="min-h-dvh flex items-center justify-center bg-theme-bg px-4">
-        <div className="bg-theme-surface p-8 rounded-2xl border border-theme-border w-full max-w-sm text-center">
-          <h1 className="text-xl font-bold mb-4 text-theme-text">Registrace úspěšná!</h1>
-          <p className="text-theme-secondary mb-4">Účet byl vytvořen. Můžeš se přihlásit.</p>
-          <button onClick={() => navigate('/')} className="text-accent hover:underline">
-            Přihlásit se
-          </button>
-        </div>
-      </div>
+      <AuthCard title="Registrace úspěšná!">
+        <p className="text-theme-secondary mb-4">Účet byl vytvořen. Můžeš se přihlásit.</p>
+        <button onClick={() => navigate('/')} className="text-accent hover:underline">
+          Přihlásit se
+        </button>
+      </AuthCard>
     )
   }
 
   return (
-    <div className="min-h-dvh flex items-center justify-center bg-theme-bg px-4">
-      <div className="bg-theme-surface p-8 rounded-2xl border border-theme-border w-full max-w-sm">
-        <h1 className="text-2xl font-bold text-center mb-6 text-theme-text">Registrace</h1>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-theme-secondary mb-1">Jméno</label>
+    <AuthCard title="Registrace">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="block text-sm text-theme-secondary">
+            Jméno
             <input
               type="text"
+              autoComplete="name"
+              maxLength={40}
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               required
-              className="w-full border border-theme-border rounded px-3 py-2 bg-theme-surface-alt text-theme-text focus:outline-none focus:ring-2 focus:ring-accent"
+              className="field w-full mt-1"
             />
-          </div>
+          </label>
+        </div>
 
-          <div>
-            <label className="block text-sm font-medium text-theme-secondary mb-1">Email</label>
+        <div>
+          <label className="block text-sm text-theme-secondary">
+            Email
             <input
               type="email"
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="w-full border border-theme-border rounded px-3 py-2 bg-theme-surface-alt text-theme-text focus:outline-none focus:ring-2 focus:ring-accent"
+              className="field w-full mt-1"
             />
-          </div>
+          </label>
+        </div>
 
-          <div>
-            <label className="block text-sm font-medium text-theme-secondary mb-1">Heslo</label>
+        <div>
+          <label className="block text-sm text-theme-secondary">
+            Heslo
             <input
               type="password"
+              autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              minLength={6}
-              className="w-full border border-theme-border rounded px-3 py-2 bg-theme-surface-alt text-theme-text focus:outline-none focus:ring-2 focus:ring-accent"
+              minLength={MIN_PASSWORD_LENGTH}
+              className="field w-full mt-1"
             />
-          </div>
+          </label>
+        </div>
 
-          {error && (
-            <div className="p-2 border border-danger text-danger text-sm rounded">
-              {error}
-            </div>
-          )}
+        {error && (
+          <AuthError>{error}</AuthError>
+        )}
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-accent text-on-accent py-2 rounded hover:opacity-90 disabled:opacity-50"
-          >
-            {loading ? 'Registruji...' : 'Zaregistrovat se'}
-          </button>
+        <button
+          type="submit"
+          disabled={loading}
+          className="btn btn-primary w-full"
+        >
+          {loading ? 'Registruji...' : 'Zaregistrovat se'}
+        </button>
 
-          <div className="text-center text-sm">
-            <Link to="/" className="text-accent hover:underline">
-              Už mám účet
-            </Link>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div className="text-center text-sm">
+          <Link to="/" className="text-accent hover:underline">
+            Už mám účet
+          </Link>
+        </div>
+      </form>
+    </AuthCard>
   )
 }

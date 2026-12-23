@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { AuthCard, AuthError } from '../components/AuthCard'
+import { MIN_PASSWORD_LENGTH } from '../lib/constants'
 import { translateError } from '../lib/errors'
 
 interface Props {
@@ -16,8 +18,8 @@ export function ResetPasswordPage({ onUpdatePassword }: Props) {
     e.preventDefault()
     setError(null)
 
-    if (password.length < 6) {
-      setError('Heslo musí mít alespoň 6 znaků')
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setError(`Heslo musí mít alespoň ${MIN_PASSWORD_LENGTH} znaků`)
       return
     }
     if (password !== confirm) {
@@ -37,63 +39,60 @@ export function ResetPasswordPage({ onUpdatePassword }: Props) {
 
   if (success) {
     return (
-      <div className="min-h-dvh flex items-center justify-center bg-theme-bg px-4">
-        <div className="bg-theme-surface p-8 rounded-2xl border border-theme-border w-full max-w-sm text-center">
-          <h1 className="text-xl font-bold mb-4 text-theme-text">Heslo změněno</h1>
-          <p className="text-theme-secondary mb-4">Vaše heslo bylo úspěšně změněno.</p>
-          <a href="/gym-reservation-system/" className="text-accent hover:underline">
-            Pokračovat do aplikace
-          </a>
-        </div>
-      </div>
+      <AuthCard title="Heslo změněno">
+        <p className="text-theme-secondary mb-4">Vaše heslo bylo úspěšně změněno.</p>
+        <a href="/gym-reservation-system/" className="text-accent hover:underline">
+          Pokračovat do aplikace
+        </a>
+      </AuthCard>
     )
   }
 
   return (
-    <div className="min-h-dvh flex items-center justify-center bg-theme-bg px-4">
-      <div className="bg-theme-surface p-8 rounded-2xl border border-theme-border w-full max-w-sm">
-        <h1 className="text-2xl font-bold text-center mb-6 text-theme-text">Nové heslo</h1>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-theme-secondary mb-1">Nové heslo</label>
+    <AuthCard title="Nové heslo">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="block text-sm text-theme-secondary">
+            Nové heslo
             <input
               type="password"
+              autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              minLength={6}
-              className="w-full border border-theme-border rounded px-3 py-2 bg-theme-surface-alt text-theme-text focus:outline-none focus:ring-2 focus:ring-accent"
+              minLength={MIN_PASSWORD_LENGTH}
+              className="field w-full mt-1"
             />
-          </div>
+          </label>
+        </div>
 
-          <div>
-            <label className="block text-sm font-medium text-theme-secondary mb-1">Potvrzení hesla</label>
+        <div>
+          <label className="block text-sm text-theme-secondary">
+            Potvrzení hesla
             <input
               type="password"
+              autoComplete="new-password"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
               required
-              minLength={6}
-              className="w-full border border-theme-border rounded px-3 py-2 bg-theme-surface-alt text-theme-text focus:outline-none focus:ring-2 focus:ring-accent"
+              minLength={MIN_PASSWORD_LENGTH}
+              className="field w-full mt-1"
             />
-          </div>
+          </label>
+        </div>
 
-          {error && (
-            <div className="p-2 border border-danger text-danger text-sm rounded">
-              {error}
-            </div>
-          )}
+        {error && (
+          <AuthError>{error}</AuthError>
+        )}
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-accent text-on-accent py-2 rounded hover:opacity-90 disabled:opacity-50"
-          >
-            {loading ? 'Ukládám...' : 'Nastavit heslo'}
-          </button>
-        </form>
-      </div>
-    </div>
+        <button
+          type="submit"
+          disabled={loading}
+          className="btn btn-primary w-full"
+        >
+          {loading ? 'Ukládám...' : 'Nastavit heslo'}
+        </button>
+      </form>
+    </AuthCard>
   )
 }

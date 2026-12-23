@@ -2,10 +2,14 @@ export type UserRole = 'user' | 'admin'
 
 export interface Profile {
   id: string
-  email: string
   display_name: string
   role: UserRole
   active: boolean
+}
+
+/** E-maily vrací jen admin_list_users. */
+export interface UserWithEmail extends Profile {
+  email: string
 }
 
 export interface Reservation {

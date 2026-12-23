@@ -1,6 +1,6 @@
 # Návrh redesignu
 
-> **Stav:** kroky 1 až 4 jsou hotové, zbývá krok 5 a drobnosti uvedené níže. Skica ukazuje původní návrh, aplikace se v detailech liší.
+> **Stav:** hotovo. Skica ukazuje původní návrh, aplikace se v detailech liší.
 
 ![Návrh tří mobilních obrazovek: den, nová rezervace, moje rezervace](redesign-mobil.svg)
 
@@ -89,16 +89,11 @@ Každý krok jde nasadit samostatně.
 | 2 | Souvislé bloky místo opakovaných jmen, nové barvy | vysoký | hotovo |
 | 3 | Panel nové rezervace s tlačítky délek | vysoký | hotovo |
 | 4 | Spodní lišta, Moje rezervace, Profil | střední | hotovo |
-| 5 | Nová Správa, instalace na plochu telefonu | střední | zbývá |
+| 5 | Nová Správa, instalace na plochu telefonu | střední | hotovo |
 
 Navíc proti návrhu přibyly **zavřené dny** ve Správě.
 
-Co se od návrhu liší nebo zbývá:
-
-- **Zrušení místo „Vrátit“ vyžaduje potvrzení.** Odložené zrušení by se neprovedlo, kdyby člověk aplikaci hned zavřel.
-- **„Rezervovat znovu“** v minulých rezervacích zatím chybí.
-- **Karta s nejbližší rezervací** v kalendáři zatím chybí, nahrazuje ji obrazovka Moje.
-- **Správa** má nové barvy a potvrzování, ale původní rozvržení. Přehled dneška, hledání a náhled nastavení patří do kroku 5.
+Od návrhu se liší jedna věc: **zrušení místo „Vrátit“ vyžaduje potvrzení.** Odložené zrušení by se neprovedlo, kdyby člověk aplikaci hned zavřel.
 
 ## K rozhodnutí
 

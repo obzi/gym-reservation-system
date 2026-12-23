@@ -75,3 +75,14 @@ export function getOccupancy(dayReservations: Reservation[], settings: GymSettin
   const capacity = (closingMinutes(settings) - openingMinutes(settings)) * settings.max_overlap
   return capacity > 0 ? Math.min(1, booked / capacity) : 0
 }
+
+/** Vejde se rezervace přesně v tomto čase? */
+export function isBookable(
+  start: number, duration: number,
+  dayReservations: Reservation[], userId: string, settings: GymSettings, earliest: number, closedRanges: ClosedRange[],
+): boolean {
+  return getStartOptions(settings, earliest).includes(start)
+    && getDurationOptions(settings.min_duration_minutes, settings.max_duration_minutes, settings.slot_minutes).includes(duration)
+    && start + duration <= closingMinutes(settings)
+    && findConflict(dayReservations, userId, formatTime(start), formatTime(start + duration), settings.max_overlap, closedRanges) === null
+}

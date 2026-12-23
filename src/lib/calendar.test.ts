@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Reservation } from '../types'
-import { type Closure, findFirstFreeStart, getClosedRanges, formatDuration, getDayStatus, getOccupancy, getStartOptions } from './calendar'
+import { type Closure, findFirstFreeStart, getClosedRanges, formatDuration, getDayStatus, getOccupancy, getStartOptions, isBookable } from './calendar'
 import { DEFAULT_SETTINGS } from './settings'
 
 const res = (user_id: string, start_time: string, end_time: string): Reservation => ({
@@ -61,4 +61,18 @@ it('getOccupancy počítá podíl kapacity', () => {
 
 it('formatDuration', () => {
   expect([15, 60, 90].map(formatDuration)).toEqual(['15 min', '1 h', '1 h 30 min'])
+})
+
+describe('isBookable', () => {
+  const check = (start: number, duration: number, earliest = 0, closed: Parameters<typeof isBookable>[6] = []) =>
+    isBookable(start, duration, [], 'me', DEFAULT_SETTINGS, earliest, closed)
+
+  it('pustí jen čas, který jde opravdu rezervovat', () => {
+    expect(check(17 * 60, 60)).toBe(true)
+    expect(check(17 * 60, 60, 17 * 60 + 1)).toBe(false) // už uplynul
+    expect(check(21 * 60 + 30, 60)).toBe(false) // po zavření
+    expect(check(17 * 60 + 5, 60)).toBe(false) // mimo sloty
+    expect(check(17 * 60, 180)).toBe(false) // delší než maximum
+    expect(check(17 * 60, 60, 0, [{ start: 17 * 60 + 30, end: 18 * 60, reason: null }])).toBe(false)
+  })
 })

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { LogOut } from 'lucide-react'
+import { Download, LogOut } from 'lucide-react'
 import { useTheme, type Theme } from '../hooks/useTheme'
+import { isInstalled, isIos, useInstallPrompt } from '../lib/install'
 import { translateError } from '../lib/errors'
 import { useToast } from '../lib/toast'
 import type { Profile } from '../types'
@@ -13,12 +14,14 @@ const THEMES: { value: Theme; label: string }[] = [
 
 interface Props {
   profile: Profile
+  email: string
   onUpdateName: (name: string) => Promise<{ error: { message: string } | null }>
   onSignOut: () => void
 }
 
-export function ProfilePage({ profile, onUpdateName, onSignOut }: Props) {
+export function ProfilePage({ profile, email, onUpdateName, onSignOut }: Props) {
   const toast = useToast()
+  const install = useInstallPrompt()
   const { theme, setTheme } = useTheme()
   const [name, setName] = useState(profile.display_name)
   const [saving, setSaving] = useState(false)
@@ -43,7 +46,7 @@ export function ProfilePage({ profile, onUpdateName, onSignOut }: Props) {
           <input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} className="field flex-1 min-w-0" />
           <button disabled={saving || !trimmed || trimmed === profile.display_name} className="btn btn-primary">Uložit</button>
         </div>
-        <p className="text-sm text-theme-secondary mt-1.5">{profile.email}</p>
+        <p className="text-sm text-theme-secondary mt-1.5">{email}</p>
       </form>
 
       <fieldset>
@@ -61,6 +64,14 @@ export function ProfilePage({ profile, onUpdateName, onSignOut }: Props) {
           ))}
         </div>
       </fieldset>
+
+      {install ? (
+        <button onClick={install} className="btn btn-quiet w-full"><Download size={18} /> Přidat na plochu</button>
+      ) : isIos() && !isInstalled() && (
+        <p className="text-sm text-theme-secondary">
+          <strong className="text-theme-text">Aplikace na ploše:</strong> v prohlížeči klepni na Sdílet a vyber Přidat na plochu.
+        </p>
+      )}
 
       <button onClick={onSignOut} className="btn btn-quiet w-full"><LogOut size={18} /> Odhlásit se</button>
     </main>

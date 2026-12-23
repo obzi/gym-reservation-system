@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 700" font-family="Inter, 'Segoe UI', Roboto, sans-serif" role="img" aria-label="Návrh tří mobilních obrazovek"><clipPath id="phone"><rect x="1" y="1" width="298" height="618" rx="27"/></clipPath><rect width="1060" height="700" fill="#ECEFEA"/><g transform="translate(30 50)">
+<text x="150" y="-18" font-size="16" fill="#1B211C" font-weight="600" text-anchor="middle">1. Kalendář</text>
+<rect x="0" y="0" width="300" height="620" rx="28" fill="#F6F7F4" stroke="#D5DBD3" stroke-width="2"/>
+<g clip-path="url(#phone)">
+<text x="20" y="40" font-size="20" fill="#1B211C" font-weight="700" text-anchor="start">Prosinec</text>
+<rect x="20" y="56" width="47" height="62" rx="12" fill="#FFFFFF" stroke="#D5DBD3"/>
+<text x="43.5" y="76" font-size="13" fill="#1B211C" font-weight="400" text-anchor="middle">st</text>
+<text x="43.5" y="97" font-size="17" fill="#1B211C" font-weight="600" text-anchor="middle">23</text>
+<rect x="30" y="105" width="27" height="4" rx="2" fill="#E3E8E1" />
+<rect x="30" y="105" width="10.8" height="4" rx="2" fill="#1F6B45" />
+<rect x="73" y="56" width="47" height="62" rx="12" fill="#1F6B45" />
+<text x="96.5" y="76" font-size="13" fill="#fff" font-weight="400" text-anchor="middle">čt</text>
+<text x="96.5" y="97" font-size="17" fill="#fff" font-weight="600" text-anchor="middle">24</text>
+<rect x="83" y="105" width="27" height="4" rx="2" fill="#5E9A7B" />
+<rect x="83" y="105" width="18.9" height="4" rx="2" fill="#fff" />
+<rect x="126" y="56" width="47" height="62" rx="12" fill="#FFFFFF" stroke="#D5DBD3"/>
+<text x="149.5" y="76" font-size="13" fill="#1B211C" font-weight="400" text-anchor="middle">pá</text>
+<text x="149.5" y="97" font-size="17" fill="#1B211C" font-weight="600" text-anchor="middle">25</text>
+<rect x="136" y="105" width="27" height="4" rx="2" fill="#E3E8E1" />
+<rect x="136" y="105" width="2.7" height="4" rx="2" fill="#1F6B45" />
+<rect x="179" y="56" width="47" height="62" rx="12" fill="#F6F7F4" stroke="#D5DBD3"/>
+<text x="202.5" y="76" font-size="13" fill="#7B857D" font-weight="400" text-anchor="middle">so</text>
+<text x="202.5" y="97" font-size="17" fill="#7B857D" font-weight="600" text-anchor="middle">26</text>
+<rect x="232" y="56" width="47" height="62" rx="12" fill="#F6F7F4" stroke="#D5DBD3"/>
+<text x="255.5" y="76" font-size="13" fill="#7B857D" font-weight="400" text-anchor="middle">ne</text>
+<text x="255.5" y="97" font-size="17" fill="#7B857D" font-weight="600" text-anchor="middle">27</text>
+<rect x="20" y="132" width="260" height="44" rx="12" fill="#DDEBE2" />
+<text x="32" y="159" font-size="14" fill="#1F6B45" font-weight="600" text-anchor="start">Tvoje další: zítra 11:45</text>
+<text x="20" y="213" font-size="13" fill="#5F6A61" font-weight="400" text-anchor="start">11:00</text>
+<rect x="62" y="208" width="222" height="1" rx="0" fill="#D5DBD3" />
+<text x="20" y="277" font-size="13" fill="#5F6A61" font-weight="400" text-anchor="start">12:00</text>
+<rect x="62" y="272" width="222" height="1" rx="0" fill="#D5DBD3" />
+<text x="20" y="341" font-size="13" fill="#5F6A61" font-weight="400" text-anchor="start">13:00</text>
+<rect x="62" y="336" width="222" height="1" rx="0" fill="#D5DBD3" />
+<text x="20" y="405" font-size="13" fill="#5F6A61" font-weight="400" text-anchor="start">14:00</text>
+<rect x="62" y="400" width="222" height="1" rx="0" fill="#D5DBD3" />
+<text x="20" y="469" font-size="13" fill="#5F6A61" font-weight="400" text-anchor="start">15:00</text>
+<rect x="62" y="464" width="222" height="1" rx="0" fill="#D5DBD3" />
+<rect x="64" y="258" width="70" height="60" rx="8" fill="#1F6B45" />
+<text x="72" y="276" font-size="13" fill="#fff" font-weight="600" text-anchor="start">Jakub</text>
+<text x="72" y="293" font-size="13" fill="#fff" font-weight="400" text-anchor="start">–12:45</text>
+<rect x="138" y="274" width="70" height="60" rx="8" fill="#E3E8E1" />
+<text x="146" y="292" font-size="13" fill="#1B211C" font-weight="600" text-anchor="start">Vojtěch</text>
+<text x="146" y="309" font-size="13" fill="#5F6A61" font-weight="400" text-anchor="start">–13:00</text>
+<rect x="64" y="338" width="70" height="92" rx="8" fill="#E3E8E1" />
+<text x="72" y="356" font-size="13" fill="#1B211C" font-weight="600" text-anchor="start">Giesl</text>
+<text x="72" y="373" font-size="13" fill="#5F6A61" font-weight="400" text-anchor="start">–14:30</text>
+<rect x="138" y="386" width="70" height="108" rx="8" fill="#E3E8E1" />
+<text x="146" y="404" font-size="13" fill="#1B211C" font-weight="600" text-anchor="start">Matyas</text>
+<text x="146" y="421" font-size="13" fill="#5F6A61" font-weight="400" text-anchor="start">–15:30</text>
+<rect x="154" y="500" width="130" height="46" rx="23" fill="#1F6B45" />
+<text x="219" y="528" font-size="15" fill="#fff" font-weight="600" text-anchor="middle">Rezervovat</text>
+<rect x="1" y="560" width="298" height="59" rx="0" fill="#FFFFFF" />
+<rect x="1" y="590" width="298" height="29" rx="28" fill="#FFFFFF" />
+<rect x="1" y="559" width="298" height="1" rx="0" fill="#D5DBD3" />
+<rect x="12" y="574" width="76" height="30" rx="15" fill="#DDEBE2" />
+<text x="50" y="594" font-size="13" fill="#1F6B45" font-weight="600" text-anchor="middle">Kalendář</text>
+<text x="150" y="594" font-size="13" fill="#5F6A61" font-weight="400" text-anchor="middle">Moje</text>
+<text x="250" y="594" font-size="13" fill="#5F6A61" font-weight="400" text-anchor="middle">Profil</text>
+</g></g>
+<g transform="translate(380 50)">
+<text x="150" y="-18" font-size="16" fill="#1B211C" font-weight="600" text-anchor="middle">2. Nová rezervace</text>
+<rect x="0" y="0" width="300" height="620" rx="28" fill="#F6F7F4" stroke="#D5DBD3" stroke-width="2"/>
+<g clip-path="url(#phone)">
+<text x="20" y="40" font-size="20" fill="#1B211C" font-weight="700" text-anchor="start">Prosinec</text>
+<rect x="20" y="56" width="47" height="62" rx="12" fill="#FFFFFF" stroke="#D5DBD3"/>
+<text x="43.5" y="76" font-size="13" fill="#1B211C" font-weight="400" text-anchor="middle">st</text>
+<text x="43.5" y="97" font-size="17" fill="#1B211C" font-weight="600" text-anchor="middle">23</text>
+<rect x="30" y="105" width="27" height="4" rx="2" fill="#E3E8E1" />
+<rect x="30" y="105" width="10.8" height="4" rx="2" fill="#1F6B45" />
+<rect x="73" y="56" width="47" height="62" rx="12" fill="#1F6B45" />
+<text x="96.5" y="76" font-size="13" fill="#fff" font-weight="400" text-anchor="middle">čt</text>
+<text x="96.5" y="97" font-size="17" fill="#fff" font-weight="600" text-anchor="middle">24</text>
+<rect x="83" y="105" width="27" height="4" rx="2" fill="#5E9A7B" />
+<rect x="83" y="105" width="18.9" height="4" rx="2" fill="#fff" />
+<rect x="126" y="56" width="47" height="62" rx="12" fill="#FFFFFF" stroke="#D5DBD3"/>
+<text x="149.5" y="76" font-size="13" fill="#1B211C" font-weight="400" text-anchor="middle">pá</text>
+<text x="149.5" y="97" font-size="17" fill="#1B211C" font-weight="600" text-anchor="middle">25</text>
+<rect x="136" y="105" width="27" height="4" rx="2" fill="#E3E8E1" />
+<rect x="136" y="105" width="2.7" height="4" rx="2" fill="#1F6B45" />
+<rect x="179" y="56" width="47" height="62" rx="12" fill="#F6F7F4" stroke="#D5DBD3"/>
+<text x="202.5" y="76" font-size="13" fill="#7B857D" font-weight="400" text-anchor="middle">so</text>
+<text x="202.5" y="97" font-size="17" fill="#7B857D" font-weight="600" text-anchor="middle">26</text>
+<rect x="232" y="56" width="47" height="62" rx="12" fill="#F6F7F4" stroke="#D5DBD3"/>
+<text x="255.5" y="76" font-size="13" fill="#7B857D" font-weight="400" text-anchor="middle">ne</text>
+<text x="255.5" y="97" font-size="17" fill="#7B857D" font-weight="600" text-anchor="middle">27</text>
+<text x="20" y="155" font-size="13" fill="#5F6A61" font-weight="400" text-anchor="start">15:00</text>
+<rect x="62" y="150" width="222" height="1" rx="0" fill="#D5DBD3" />
+<text x="20" y="219" font-size="13" fill="#5F6A61" font-weight="400" text-anchor="start">16:00</text>
+<rect x="62" y="214" width="222" height="1" rx="0" fill="#D5DBD3" />
+<rect x="1" y="118" width="298" height="440" rx="0" fill="#1B211C" opacity="0.35"/>
+<rect x="1" y="232" width="298" height="360" rx="24" fill="#FFFFFF" />
+<rect x="1" y="560" width="298" height="59" rx="28" fill="#FFFFFF" />
+<rect x="130" y="244" width="40" height="4" rx="2" fill="#D5DBD3" />
+<text x="20" y="284" font-size="18" fill="#1B211C" font-weight="700" text-anchor="start">čtvrtek 24. prosince</text>
+<text x="20" y="322" font-size="13" fill="#5F6A61" font-weight="400" text-anchor="start">Začátek</text>
+<rect x="20" y="332" width="260" height="46" rx="12" fill="#F6F7F4" stroke="#D5DBD3"/>
+<text x="40" y="361" font-size="18" fill="#1F6B45" font-weight="600" text-anchor="start">–</text>
+<text x="150" y="361" font-size="18" fill="#1B211C" font-weight="600" text-anchor="middle">15:30</text>
+<text x="252" y="361" font-size="18" fill="#1F6B45" font-weight="600" text-anchor="start">+</text>
+<text x="20" y="406" font-size="13" fill="#5F6A61" font-weight="400" text-anchor="start">Délka</text>
+<rect x="20" y="416" width="62" height="46" rx="12" fill="#FFFFFF" stroke="#D5DBD3"/>
+<text x="51" y="444" font-size="14" fill="#1B211C" font-weight="600" text-anchor="middle">30 min</text>
+<rect x="86" y="416" width="62" height="46" rx="12" fill="#FFFFFF" stroke="#D5DBD3"/>
+<text x="117" y="444" font-size="14" fill="#1B211C" font-weight="600" text-anchor="middle">45 min</text>
+<rect x="152" y="416" width="62" height="46" rx="12" fill="#1F6B45" />
+<text x="183" y="444" font-size="14" fill="#fff" font-weight="600" text-anchor="middle">60 min</text>
+<rect x="218" y="416" width="62" height="46" rx="12" fill="#FFFFFF" stroke="#D5DBD3"/>
+<text x="249" y="444" font-size="14" fill="#1B211C" font-weight="600" text-anchor="middle">90 min</text>
+<text x="20" y="496" font-size="14" fill="#5F6A61" font-weight="400" text-anchor="start">Do 16:30. Zatím tam nikdo není.</text>
+<rect x="20" y="540" width="260" height="50" rx="25" fill="#1F6B45" />
+<text x="150" y="571" font-size="15" fill="#fff" font-weight="600" text-anchor="middle">Rezervovat 15:30–16:30</text>
+</g></g>
+<g transform="translate(730 50)">
+<text x="150" y="-18" font-size="16" fill="#1B211C" font-weight="600" text-anchor="middle">3. Moje rezervace</text>
+<rect x="0" y="0" width="300" height="620" rx="28" fill="#F6F7F4" stroke="#D5DBD3" stroke-width="2"/>
+<g clip-path="url(#phone)">
+<text x="20" y="40" font-size="20" fill="#1B211C" font-weight="700" text-anchor="start">Moje rezervace</text>
+<text x="20" y="76" font-size="13" fill="#5F6A61" font-weight="600" text-anchor="start">Nadcházející</text>
+<rect x="20" y="88" width="260" height="104" rx="14" fill="#FFFFFF" stroke="#D5DBD3"/>
+<text x="36" y="116" font-size="14" fill="#5F6A61" font-weight="400" text-anchor="start">čtvrtek 24. prosince</text>
+<text x="36" y="142" font-size="20" fill="#1B211C" font-weight="700" text-anchor="start">11:45–12:45</text>
+<text x="36" y="170" font-size="13" fill="#5F6A61" font-weight="400" text-anchor="start">S tebou: Vojtěch</text>
+<text x="264" y="170" font-size="14" fill="#B3402E" font-weight="600" text-anchor="end">Zrušit</text>
+<rect x="20" y="204" width="260" height="104" rx="14" fill="#FFFFFF" stroke="#D5DBD3"/>
+<text x="36" y="232" font-size="14" fill="#5F6A61" font-weight="400" text-anchor="start">pátek 25. prosince</text>
+<text x="36" y="258" font-size="20" fill="#1B211C" font-weight="700" text-anchor="start">17:00–18:00</text>
+<text x="36" y="286" font-size="13" fill="#5F6A61" font-weight="400" text-anchor="start">Zatím sám</text>
+<text x="264" y="286" font-size="14" fill="#B3402E" font-weight="600" text-anchor="end">Zrušit</text>
+<text x="20" y="340" font-size="13" fill="#5F6A61" font-weight="600" text-anchor="start">Minulé</text>
+<rect x="20" y="352" width="260" height="104" rx="14" fill="#FFFFFF" stroke="#D5DBD3"/>
+<text x="36" y="380" font-size="14" fill="#5F6A61" font-weight="400" text-anchor="start">pondělí 21. prosince</text>
+<text x="36" y="406" font-size="20" fill="#1B211C" font-weight="700" text-anchor="start">18:00–19:00</text>
+<text x="36" y="434" font-size="13" fill="#5F6A61" font-weight="400" text-anchor="start">60 minut</text>
+<text x="264" y="434" font-size="14" fill="#1F6B45" font-weight="600" text-anchor="end">Znovu</text>
+<rect x="20" y="494" width="260" height="48" rx="12" fill="#1B211C" />
+<text x="36" y="523" font-size="14" fill="#fff" font-weight="400" text-anchor="start">Rezervace zrušena</text>
+<text x="264" y="523" font-size="14" fill="#8FDDB0" font-weight="600" text-anchor="end">Vrátit</text>
+<rect x="1" y="560" width="298" height="59" rx="0" fill="#FFFFFF" />
+<rect x="1" y="590" width="298" height="29" rx="28" fill="#FFFFFF" />
+<rect x="1" y="559" width="298" height="1" rx="0" fill="#D5DBD3" />
+<text x="50" y="594" font-size="13" fill="#5F6A61" font-weight="400" text-anchor="middle">Kalendář</text>
+<rect x="112" y="574" width="76" height="30" rx="15" fill="#DDEBE2" />
+<text x="150" y="594" font-size="13" fill="#1F6B45" font-weight="600" text-anchor="middle">Moje</text>
+<text x="250" y="594" font-size="13" fill="#5F6A61" font-weight="400" text-anchor="middle">Profil</text>
+</g></g></svg>

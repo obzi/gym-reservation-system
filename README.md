@@ -2,6 +2,9 @@
 
 Webová aplikace pro rezervaci posilovny. Invite-only systém s týdenním kalendářem, real-time aktualizacemi a admin panelem.
 
+- [Kompletní dokumentace](docs/DOKUMENTACE.md) – cesty uživatele, diagramy, datový model, provoz
+- [Návrh redesignu](docs/REDESIGN.md)
+
 ## Tech Stack
 
 - React + Vite + TypeScript
@@ -12,13 +15,12 @@ Webová aplikace pro rezervaci posilovny. Invite-only systém s týdenním kalen
 ## Nastavení Supabase
 
 1. Vytvořte nový projekt na [supabase.com](https://supabase.com)
-2. V SQL Editoru spusťte migraci ze souboru `supabase/migrations/001_initial_schema.sql`
-3. V nastavení projektu povolte **Realtime** pro tabulku `reservations`
-4. Nastavte **Site URL** v Authentication > URL Configuration na URL vaší aplikace
-5. Pro email notifikace:
-   - Vytvořte účet na [resend.com](https://resend.com)
+2. Zapněte rozšíření `pg_net` a v SQL Editoru spusťte postupně **všechny** soubory ze `supabase/migrations`
+3. Nastavte **Site URL** v Authentication > URL Configuration na URL vaší aplikace
+4. Pro email notifikace:
+   - Uložte `project_url` a `service_role_key` do Supabase Vault (postup v hlavičce `006_hardening.sql`)
    - Deployněte Edge Function `notify-cancellation`
-   - Nastavte secret `RESEND_API_KEY` v Supabase Edge Functions
+   - Nastavte její secrets `GMAIL_USER` a `GMAIL_APP_PASSWORD` (heslo aplikace z Google účtu)
 
 ### Vytvoření prvního admin uživatele
 
@@ -44,6 +46,10 @@ cp .env.example .env
 
 # Spustit dev server
 npm run dev
+
+# Testy a kontrola kódu
+npm test
+npm run lint
 ```
 
 ## Deploy na GitHub Pages
@@ -71,4 +77,4 @@ npm run dev
 |---|---|
 | `VITE_SUPABASE_URL` | URL vašeho Supabase projektu |
 | `VITE_SUPABASE_ANON_KEY` | Anon key Supabase projektu |
-| `RESEND_API_KEY` | API klíč Resend.com (v Supabase Edge Functions secrets) |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | Odesílání e-mailů (v Supabase Edge Functions secrets) |
